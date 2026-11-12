@@ -234,6 +234,7 @@ textarea.inp { height: auto; min-height: 76px; padding: 10px 13px; resize: verti
 .seg { display: inline-flex; background: var(--surface-2); padding: 3px; border-radius: 12px; gap: 2px; flex-wrap: wrap; }
 .seg button { border: 0; background: none; padding: 7px 13px; border-radius: 9px; cursor: pointer; font-weight: 600; font-size: 13px; color: var(--muted); }
 .seg button.on { background: var(--surface); color: var(--fg); box-shadow: var(--shadow); }
+.ups-quick { margin-bottom: 14px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; font-weight: 500; }
 .chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
@@ -260,6 +261,11 @@ textarea.inp { height: auto; min-height: 76px; padding: 10px 13px; resize: verti
 .cal .dn { font-size: 13px; font-weight: 600; }
 .cal .sh { font-size: 11.5px; border-radius: 7px; padding: 3px 6px; background: var(--accent-soft); color: var(--accent); font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .cal .sh.h { background: var(--warn-soft); color: var(--warn); }
+.cal .cal-earn { font-size: 10px; font-variant-numeric: tabular-nums; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-summary { margin-top: 18px; }
+.cal-week { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(90px, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.cal-week b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.cal-week.cal-month { padding-top: 12px; font-weight: 600; }
 @media (max-width: 640px) { .cal { gap: 3px; } .cal .day { min-height: 58px; padding: 4px; border-radius: 9px; } .cal .sh { font-size: 10px; padding: 2px 3px; } .cal .sh .tm { display: none; } }
 
 /* ===== Таблицы ===== */
@@ -351,6 +357,9 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
   .home-bar .monthsw { max-width: none; flex-basis: 100%; }
   .home-actions { width: 100%; }
   .home-actions .btn { flex: 1; }
+  .hero-sub { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .hero-sub > div + div { padding-left: 0; margin-left: 0; border-left: 0; }
+  .hero-sub b { font-size: 15px; overflow-wrap: anywhere; }
 }
 
 .hero { background: var(--hero-bg); color: var(--hero-ink); border-radius: var(--r-lg); padding: 22px 22px 20px; display: flex; flex-direction: column; gap: 6px; }
@@ -362,6 +371,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .hero-sub span { font-size: 12.5px; color: color-mix(in srgb, var(--hero-ink) 70%, transparent); }
 .hero-sub b { font-weight: 500; font-size: 17px; font-variant-numeric: tabular-nums; }
 .hero-note { margin-top: 10px; font-size: 13px; color: color-mix(in srgb, var(--hero-ink) 75%, transparent); }
+.forecast { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; border: 1px dashed var(--line); border-radius: var(--r-lg); background: color-mix(in srgb, var(--surface) 72%, var(--surface-2)); }
+.forecast > b { font-family: var(--ff-display); font-size: 22px; font-weight: 400; white-space: nowrap; }
 
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); }
 .stat { padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -530,11 +541,17 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
   // Старые записи без статуса считаются отработанными: сервер один раз проставляет им статус по времени.
   function shiftStartMs(s) { var p = s.date.split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 0, 0, 0).getTime() + (parseTime(s.start) || 0) * 60000; }
   function shiftEndMs(s) { return shiftStartMs(s) + (shiftSpan(s.start, s.end) || 0) * 60000; }
-  function isWorked(s) { return !s.status || s.status === 'done'; }
+  // Legacy rows without a status stay counted; a future shift marked done waits until its end time.
+  function isWorked(s, now) {
+    if (!s.status) return true;
+    if (s.status !== 'done') return false;
+    now = now == null ? Date.now() : now;
+    return now >= shiftEndMs(s);
+  }
   // Для отображения: done, inprogress (идёт сейчас), awaiting (закончилась, но не подтверждена), planned
   function shiftState(s, now) {
-    if (isWorked(s)) return 'done';
     now = now == null ? Date.now() : now;
+    if (isWorked(s, now)) return 'done';
     if (now >= shiftEndMs(s)) return 'awaiting';
     if (s.status === 'inprogress' || now >= shiftStartMs(s)) return 'inprogress';
     return 'planned';
@@ -700,7 +717,7 @@ var S = {
   loaded: {}, pending: 0, syncErr: false,
   ui: {
     view: 'home', month: curMonth(), shiftMode: 'list',
-    uf: { q: '', from: '', to: '', cat: '', status: '', sort: 'date-desc' },
+    uf: { q: '', month: '', from: '', to: '', cat: '', status: '', sort: 'date-desc' },
     payScope: 'month', ana: '12', compare: [], exp: { range: 'month', from: '', to: '', sets: { shifts: true, upsells: true, salary: true, payments: true } },
     logAll: false
   }
@@ -770,6 +787,27 @@ function invalidate() { _memo = {}; }
 function isClosed(month, half) { var p = S.periods[E.periodKey(month, half)]; return !!(p && p.closed); }
 function isClosedDate(iso) { var p = E.periodOf(iso, splitDay()); return isClosed(p.month, p.half); }
 function upsellPeriodClosed(u) { return isClosed(u.payMonth || E.monthOf(u.date), upsellHalf()); }
+function earnedMonth(month) {
+  var today = todayISO(), st = state();
+  st.periods = Object.assign({}, S.periods);
+  st.shifts = S.shifts.filter(function (s) { return s.date.slice(0, 7) === month && s.date <= today && E.isWorked(s); });
+  st.upsells = S.upsells.filter(function (u) {
+    return (u.payMonth || E.monthOf(u.date)) === month && u.date <= today && (u.status === 'confirmed' || u.status === 'accrued');
+  });
+  // A manually entered final tax applies to the whole period; for a month in progress show the
+  // rate based estimate on earnings-to-date so planned shifts and future upsells stay excluded.
+  if (month === curMonth()) [1, 2].forEach(function (h) {
+    var pi = st.periods[E.periodKey(month, h)];
+    if (pi && !pi.closed) { pi = Object.assign({}, pi); delete pi.taxManual; st.periods[E.periodKey(month, h)] = pi; }
+  });
+  return E.computeMonth(st, month);
+}
+function remainingShiftForecast(month) {
+  var now = Date.now();
+  return S.shifts.filter(function (s) {
+    return s.date.slice(0, 7) === month && !E.isWorked(s) && E.shiftEndMs(s) > now;
+  }).reduce(function (a, s) { var p = E.shiftPay(s); a.count++; a.minutes += p.totalMin; a.pay += p.total; return a; }, { count: 0, minutes: 0, pay: 0 });
+}
 function holidaySet() { var o = {}; ((S.settings && S.settings.holidays) || []).forEach(function (d) { o[d] = true; }); return o; }
 function rateAt(iso) { return E.valueAt(S.settings.hourlyRates, iso); }
 function coefAt(iso) { return E.valueAt(S.settings.holidayCoefs, iso); }
@@ -894,7 +932,7 @@ function initCloud() {
   var timer = setTimeout(function () { if (!S.ready) { S.loadErr = 'timeout'; render(); } }, 25000);
   reload(true).then(function () { clearTimeout(timer); });
   setInterval(checkRemote, 30000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) checkRemote(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { checkRemote(); render(); } });
   window.addEventListener('beforeunload', function (e) { if (S.pending) { e.preventDefault(); e.returnValue = ''; } });
 }
 S.dirty = { settings: 0, periods: 0, log: 0 };
@@ -1002,6 +1040,7 @@ function renderNow() {
 
   var v = S.ui.view;
   var body = ({ home: vHome, shifts: vShifts, upsells: vUpsells, salary: vSalary, payments: vPayments, analytics: vAnalytics, export: vExport, config: vConfig, more: vMore }[v] || vHome)();
+  scheduleShiftRefresh();
   var navOn = function (k) { return k === v || (k === 'more' && ['payments', 'analytics', 'export', 'config', 'more'].indexOf(v) >= 0); };
   root.innerHTML =
     '<div class="app"><aside class="side"><div class="brand"><img class="brand-mark" src="icon-192.png" alt=""><div><div class="brand-name">Мой заработок</div><div class="brand-sub">учёт смен и апселлов</div></div></div>' +
@@ -1017,6 +1056,19 @@ function renderNow() {
   });
   if (focusId) { var f = document.getElementById(focusId); if (f) { f.focus(); try { if (selS != null) f.setSelectionRange(selS, selE); } catch (e) { } } }
   if (Math.abs(window.scrollY - scrollY) > 2) window.scrollTo(0, scrollY);
+}
+
+// Re-render when a planned shift ends so it appears in the confirmation queue without a reload.
+var shiftRefreshTimer = 0;
+function scheduleShiftRefresh() {
+  clearTimeout(shiftRefreshTimer);
+  var now = Date.now(), next = Infinity;
+  S.shifts.forEach(function (s) {
+    if (E.isWorked(s)) return;
+    var end = E.shiftEndMs(s);
+    if (end > now && end < next) next = end;
+  });
+  if (next < Infinity) shiftRefreshTimer = setTimeout(render, Math.min(next - now + 250, 6 * 60 * 60 * 1000));
 }
 
 function vBoot() {
@@ -1068,7 +1120,7 @@ function emptyBox(icon, text, btn) { return '<div class="empty">' + ic(icon) + '
 
 /* ===== Главная ===== */
 function vHome() {
-  var m = S.ui.month, M = monthCalc(m), now = new Date(), h = now.getHours();
+  var m = S.ui.month, M = monthCalc(m), earned = earnedMonth(m), forecast = remainingShiftForecast(m), now = new Date(), h = now.getHours();
   var greet = h < 6 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер';
   var name = S.settings.displayName || S.userName;
   var today = todayISO();
@@ -1079,15 +1131,17 @@ function vHome() {
     '<div class="home-bar">' + monthSwitch() + '<div class="home-actions"><button class="btn sm pri" data-act="shift-new">' + ic('plus') + 'Смена</button><button class="btn sm" data-act="ups-new">' + ic('plus') + 'Апселл</button></div></div></div>';
 
   // Блок 1. Зарплата на руки
-  out += '<section class="hero" aria-label="Зарплата на руки"><div class="hero-k">Зарплата на руки · ' + mName(m).toLowerCase() + '</div>' +
-    '<div class="hero-v">' + money(M.net) + '</div>' +
-    '<div class="hero-sub"><div><span>До налога</span><b>' + money(M.accrued) + '</b></div><div><span>Налог ' + (M.p1.taxRate === M.p2.taxRate ? pct(M.p1.taxRate) : '') + '</span><b>' + (M.tax ? '−' : '') + money(M.tax) + '</b></div></div>' +
+  out += '<section class="hero" aria-label="Заработано на текущий момент"><div class="hero-k">Заработано после расчётного налога · ' + mName(m).toLowerCase() + '</div>' +
+    '<div class="hero-v">' + money(earned.net) + '</div>' +
+    '<div class="hero-sub"><div><span>Зарплата за смены</span><b>' + money(earned.base) + '</b></div><div><span>Апселлы в расчёте</span><b>' + money(earned.upsConfirmed) + '</b></div><div><span>Налог</span><b>' + (earned.tax ? '−' : '') + money(earned.tax) + '</b></div></div>' +
     (M.upsCountPending ? '<div class="hero-note">' + money(M.upsPending) + ' апселлов ожидают подтверждения и пока не входят в сумму</div>' : '') + '</section>';
 
   // Блок 2. Статистика за месяц
   out += '<section class="stats" aria-label="Статистика за месяц">' +
-    stat('Отработано', hrs(M.totalMin)) + stat('Смены', String(M.shiftCount)) +
-    stat('Праздничные часы', hrs(M.holidayMin)) + stat('Апселлы', money(M.upsConfirmed)) + '</section>';
+    stat('Отработано', hrs(earned.totalMin)) + stat('Смены', String(earned.shiftCount)) +
+    stat('Праздничные часы', hrs(earned.holidayMin)) + stat('Апселлы', money(earned.upsConfirmed)) + '</section>';
+
+  out += '<section class="forecast"><div><div class="eyebrow">Отдельно от заработанного</div><h3 style="margin-top:4px">Прогноз оставшихся смен</h3><div class="muted small">' + forecast.count + ' ' + plural(forecast.count, 'смена', 'смены', 'смен') + ' · ' + hrs(forecast.minutes) + ' · до налога</div></div><b>' + money(forecast.pay) + '</b></section>';
 
   // Блок 3. Начисления за месяц
   out += '<section class="periods"><div class="sec-h"><h3>Начисления за месяц</h3><a href="#salary" class="small">Подробный расчёт</a></div>' +
@@ -1097,10 +1151,12 @@ function vHome() {
 
   // Динамика (один график с переключателем)
   var months = []; for (var i = 5; i >= 0; i--) months.push(E.addMonths(m, -i));
-  var calcs = months.map(monthCalc), chartUps = S.ui.homeChart === 'ups';
-  out += '<section class="panel"><div class="sec-h"><h3>Динамика за 6 месяцев</h3><div class="seg seg-sm"><button class="' + (chartUps ? '' : 'on') + '" data-act="home-chart" data-v="net">На руки</button><button class="' + (chartUps ? 'on' : '') + '" data-act="home-chart" data-v="ups">Апселлы</button></div></div>' +
-    '<div class="chart-box"><canvas id="ch-home" aria-label="' + (chartUps ? 'Доход от апселлов по месяцам' : 'Зарплата на руки по месяцам') + '"></canvas></div></section>';
-  queueBar('ch-home', months.map(mShort), [chartUps ? { label: 'Апселлы', data: calcs.map(function (c) { return c.upsConfirmed / 100; }), color: 's2' } : { label: 'На руки', data: calcs.map(function (c) { return c.net / 100; }), color: 's1' }], { money: true, highlight: 5 });
+  var calcs = months.map(earnedMonth), chartMode = S.ui.homeChart || 'net';
+  var chartValues = chartMode === 'ups' ? calcs.map(function (c) { return c.upsConfirmed / 100; }) : chartMode === 'accrued' ? calcs.map(function (c) { return c.accrued / 100; }) : calcs.map(function (c) { return c.net / 100; });
+  var chartLabel = chartMode === 'ups' ? 'Апселлы' : chartMode === 'accrued' ? 'До налога' : 'На руки';
+  out += '<section class="panel"><div class="sec-h"><h3>Динамика за 6 месяцев</h3><div class="seg seg-sm"><button class="' + (chartMode === 'net' ? 'on' : '') + '" data-act="home-chart" data-v="net">На руки</button><button class="' + (chartMode === 'accrued' ? 'on' : '') + '" data-act="home-chart" data-v="accrued">До налога</button><button class="' + (chartMode === 'ups' ? 'on' : '') + '" data-act="home-chart" data-v="ups">Апселлы</button></div></div>' +
+    '<div class="chart-box"><canvas id="ch-home" aria-label="' + chartLabel + ' за 6 месяцев"></canvas></div></section>';
+  queueBar('ch-home', months.map(mShort), [{ label: chartLabel, data: chartValues, color: chartMode === 'ups' ? 's2' : 's1' }], { money: true, highlight: 5 });
 
   // Последние апселлы и ближайшие смены
   var recent = S.upsells.slice().sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); }).slice(0, 4);
@@ -1171,12 +1227,18 @@ function queueBar(id, labels, series, o) {
 /* ===== Рабочее время ===== */
 function vShifts() {
   var m = S.ui.month, M = monthCalc(m);
+  var awaiting = S.shifts.filter(function (s) { return E.shiftState(s) === 'awaiting' && !isClosedDate(s.date); })
+    .sort(function (a, b) { return (a.date + a.start).localeCompare(b.date + b.start); });
   var out = '<div class="head"><div class="head-l"><div class="eyebrow">Рабочее время</div><h1>Смены за ' + mName(m).toLowerCase() + '</h1></div><div class="head-r">' + monthSwitch() +
     '<div class="seg"><button class="' + (S.ui.shiftMode === 'list' ? 'on' : '') + '" data-act="shift-mode" data-m="list">Список</button><button class="' + (S.ui.shiftMode === 'cal' ? 'on' : '') + '" data-act="shift-mode" data-m="cal">Календарь</button></div>' +
     '<button class="btn pri" data-act="shift-new">' + ic('plus') + 'Добавить смену</button></div></div>';
+  if (awaiting.length) {
+    out += '<section class="card shift-attention"><div class="card-h"><div><div class="eyebrow">Автоматически по времени</div><h3 style="margin-top:4px">Нужно отметить отработанными · ' + awaiting.length + '</h3></div></div><div class="rows">' + awaiting.map(function (s) {
+      return '<div class="await-line"><span><b>' + dShort(s.date) + ' · ' + s.start + '–' + s.end + '</b><br>Смена завершилась — подтвердите факт, чтобы она вошла в зарплату.</span><button class="btn sm pri" data-act="shift-done" data-id="' + s.id + '">' + ic('check') + 'Отметить</button></div>';
+    }).join('') + '</div></section>';
+  }
   out += '<div class="grid g4">' + tile('Отработано', hrs(M.totalMin), M.shiftCount + ' ' + plural(M.shiftCount, 'смена отработана', 'смены отработаны', 'смен отработано')) + tile('Обычные часы', hrs(M.regularMin), money(M.regularPay)) +
     tile('Праздничные часы', hrs(M.holidayMin), money(M.holidayPay)) + tile('Заработок за смены', money(M.base), M.plannedCount ? 'в графике ещё ' + M.plannedCount + ' ' + plural(M.plannedCount, 'смена', 'смены', 'смен') + ' · ' + hrs(M.plannedMin) : 'без апселлов и до налога', 'hero') + '</div>';
-    tile('Праздничные часы', hrs(M.holidayMin), money(M.holidayPay)) + tile('Заработок за смены', money(M.base), 'без апселлов и до налога', 'hero') + '</div>';
   if (S.ui.shiftMode === 'cal') out += '<div class="card">' + calendar(m) + '</div>';
   else {
     out += [M.p1, M.p2].map(function (p) {
@@ -1204,14 +1266,51 @@ function calendar(m) {
   var first = E.fromISO(m + '-01'), offset = (first.getDay() + 6) % 7, days = E.daysInMonth(m);
   var hs = holidaySet(), today = todayISO(), sd = splitDay();
   var byDate = {}; S.shifts.forEach(function (s) { if (s.date.slice(0, 7) === m) (byDate[s.date] = byDate[s.date] || []).push(s); });
+  var weekTotals = [], weekCount = Math.ceil((offset + days) / 7);
+  for (var wi = 0; wi < weekCount; wi++) weekTotals.push({ pay: 0, minutes: 0, shifts: 0 });
   var out = '<div class="cal">' + ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map(function (d) { return '<div class="wd">' + d + '</div>'; }).join('');
   for (var i = 0; i < offset; i++) out += '<div class="day out"></div>';
   for (var d = 1; d <= days; d++) {
     var iso = m + '-' + E.pad(d), list = (byDate[iso] || []).sort(function (a, b) { return a.start.localeCompare(b.start); });
+    var dayPay = 0, week = weekTotals[Math.floor((offset + d - 1) / 7)];
+    list.forEach(function (s) {
+      if (!E.isWorked(s)) return;
+      var p = E.shiftPay(s); dayPay += p.total; week.pay += p.total; week.minutes += p.totalMin; week.shifts++;
+    });
     out += '<button type="button" class="day' + (hs[iso] ? ' hol' : '') + (iso === today ? ' today' : '') + (d === sd + 1 ? ' split' : '') + '" data-act="cal-day" data-date="' + iso + '" aria-label="' + dLong(iso) + '"><span class="dn">' + d + (hs[iso] ? ' ' + ic('star').replace('<svg', '<svg style="width:11px;height:11px;vertical-align:-1px"') : '') + '</span>' +
-      list.map(function (s) { var p = E.shiftPay(s); return '<span class="sh' + (p.holidayMin ? ' h' : '') + (E.isWorked(s) ? '' : ' plan') + '" data-id="' + s.id + '">' + hrs(p.totalMin) + '<span class="tm"> · ' + s.start + '</span></span>'; }).join('') + '</button>';
+      list.map(function (s) { var p = E.shiftPay(s); return '<span class="sh' + (p.holidayMin ? ' h' : '') + (E.isWorked(s) ? '' : ' plan') + '" data-id="' + s.id + '">' + hrs(p.totalMin) + '<span class="tm"> · ' + s.start + '</span></span>'; }).join('') +
+      (dayPay ? '<span class="cal-earn" title="Заработок за день">' + compactMoney(dayPay) + '</span>' : '') + '</button>';
   }
-  return out + '</div><div class="legend" style="margin-top:14px"><span><i style="background:var(--accent-soft)"></i>отработана</span><span><i style="border:1px dashed var(--accent)"></i>запланирована</span><span><i style="background:var(--warn-soft)"></i>есть праздничные часы</span><span><i style="background:var(--graphite)"></i>начало второй половины месяца</span><span>' + ic('star').replace('<svg', '<svg style="width:12px;height:12px;vertical-align:-2px;color:var(--warn)"') + ' праздничный день</span></div>';
+  var summary = '<div class="cal-summary"><div class="card-h"><h3>Итоги по неделям</h3><span class="muted small">только отработанные смены</span></div>';
+  for (var w = 0; w < weekCount; w++) {
+    var fromDay = Math.max(1, w * 7 - offset + 1), toDay = Math.min(days, (w + 1) * 7 - offset);
+    var wt = weekTotals[w];
+    summary += '<div class="cal-week"><span>' + fromDay + '–' + toDay + ' ' + MONTHS_SHORT[+m.slice(5) - 1] + '</span><span class="muted small">' + (wt.shifts ? wt.shifts + ' ' + plural(wt.shifts, 'смена', 'смены', 'смен') + ' · ' + hrs(wt.minutes) : 'смен нет') + '</span><b>' + (wt.shifts ? money(wt.pay) : '—') + '</b></div>';
+  }
+  var monthTotal = earnedMonth(m);
+  summary += '<div class="cal-week cal-month"><span>Итого за месяц</span><span class="muted small">' + monthTotal.shiftCount + ' ' + plural(monthTotal.shiftCount, 'смена', 'смены', 'смен') + ' · ' + hrs(monthTotal.totalMin) + '</span><b>' + money(monthTotal.base) + '</b></div>' +
+    '<div class="hint">Недельные суммы сложены по сменам. Месячный итог совпадает с расчётом зарплаты.</div></div>';
+  return out + '</div><div class="legend" style="margin-top:14px"><span><i style="background:var(--accent-soft)"></i>отработана</span><span><i style="border:1px dashed var(--accent)"></i>запланирована</span><span><i style="background:var(--warn-soft)"></i>есть праздничные часы</span><span><i style="background:var(--graphite)"></i>начало второй половины месяца</span><span>' + ic('star').replace('<svg', '<svg style="width:12px;height:12px;vertical-align:-2px;color:var(--warn)"') + ' праздничный день</span></div>' + summary;
+}
+function compactMoney(k) {
+  var rubles = (k | 0) / 100;
+  return Math.abs(rubles) >= 10000 ? (Math.round(rubles / 100) / 10).toLocaleString('ru-RU') + 'к' : Math.round(rubles).toLocaleString('ru-RU');
+}
+function openShiftDetails(s) {
+  if (!s) return;
+  var p = E.shiftPay(s), status = SHIFT_STATE[E.shiftState(s)], closed = isClosedDate(s.date);
+  var html = mHead('Смена · ' + dLong(s.date), s.start + '–' + s.end) + '<div class="modal-b"><dl class="kv">' +
+    '<dt>Статус</dt><dd><span class="pill ' + status[1] + '">' + status[0] + '</span></dd>' +
+    '<dt>Отработано</dt><dd>' + hrs(p.totalMin) + ' · перерыв ' + (s.breakMin || 0) + ' мин</dd>' +
+    '<dt>Обычные часы</dt><dd>' + hrs(p.regularMin) + '</dd><dt>Праздничные часы</dt><dd>' + hrs(p.holidayMin) + '</dd>' +
+    '<dt>' + (E.isWorked(s) ? 'Заработок за смену' : 'По графику, до подтверждения') + '</dt><dd>' + money(p.total) + '</dd>' + (s.comment ? '<dt>Комментарий</dt><dd>' + esc(s.comment) + '</dd>' : '') + '</dl>' +
+    (closed ? '<div class="note info">' + ic('lock') + '<div>Расчётный период закрыт.</div></div>' : '') + '</div><div class="modal-f"><button class="btn" data-close type="button">Закрыть</button>' +
+    (closed ? '' : '<button class="btn danger" id="sd-del" type="button">Удалить</button><button class="btn pri" id="sd-edit" type="button">Изменить</button>') + '</div>';
+  openModal(html, { narrow: true, onMount: function (ov) {
+    var edit = $('#sd-edit', ov), del = $('#sd-del', ov);
+    if (edit) edit.onclick = function () { closeModal(ov); openShift(s); };
+    if (del) del.onclick = function () { closeModal(ov); deleteShift(s.id); };
+  } });
 }
 
 /* ===== Апселлы ===== */
@@ -1219,10 +1318,12 @@ function filteredUpsells() {
   var f = S.ui.uf, q = f.q.trim().toLowerCase();
   var list = S.upsells.filter(function (u) {
     if (q && String(u.booking || '').toLowerCase().indexOf(q) < 0) return false;
+    if (f.month && u.date.slice(0, 7) !== f.month) return false;
     if (f.from && u.date < f.from) return false;
     if (f.to && u.date > f.to) return false;
     if (f.cat && u.categoryId !== f.cat) return false;
-    if (f.status && u.status !== f.status) return false;
+    if (f.status === 'earned' && u.status !== 'confirmed' && u.status !== 'accrued') return false;
+    if (f.status && f.status !== 'earned' && u.status !== f.status) return false;
     return true;
   });
   var sorters = {
@@ -1237,17 +1338,24 @@ function filteredUpsells() {
 function vUpsells() {
   var f = S.ui.uf, list = filteredUpsells();
   var cats = S.settings.categories || [];
+  var allPending = S.upsells.filter(function (u) { return u.status === 'pending'; }).length;
+  var allEarned = S.upsells.filter(function (u) { return u.status === 'confirmed' || u.status === 'accrued'; }).length;
+  var salaryMonth = f.month || curMonth();
+  var secondPay = S.upsells.filter(function (u) { return (u.payMonth || E.monthOf(u.date)) === salaryMonth && (u.status === 'confirmed' || u.status === 'accrued'); });
+  var secondPayTotal = secondPay.reduce(function (sum, u) { return sum + (u.reward | 0); }, 0);
   var conf = 0, pend = 0, amt = 0, nPend = 0;
   list.forEach(function (u) { if (u.status === 'confirmed' || u.status === 'accrued') conf += u.reward | 0; if (u.status === 'pending') { pend += u.reward | 0; nPend++; } if (u.status !== 'cancelled') amt += u.amount | 0; });
-  var filtered = f.q || f.from || f.to || f.cat || f.status;
+  var filtered = f.q || f.month || f.from || f.to || f.cat || f.status;
   var out = '<div class="head"><div class="head-l"><div class="eyebrow">Апселлы</div><h1>Журнал апселлов</h1></div><div class="head-r"><button class="btn pri" data-act="ups-new">' + ic('plus') + 'Добавить апселл</button></div></div>';
   out += '<div class="grid g4">' + tile(filtered ? 'Найдено' : 'Всего записей', String(list.length), filtered ? 'с учётом фильтров' : 'за всё время') + tile('Подтверждённое вознаграждение', money(conf), 'статусы «подтверждён» и «начислен»', 'hero') +
     tile('Ожидают подтверждения', money(pend), nPend + ' ' + plural(nPend, 'запись', 'записи', 'записей') + ' · не входят в зарплату') + tile('Сумма апселлов', money(amt), 'без отменённых') + '</div>';
-  out += '<div class="card"><div class="toolbar" style="margin-bottom:14px"><div class="search">' + ic('search') + '<input class="inp" id="uf-q" placeholder="Номер бронирования" value="' + esc(f.q) + '" data-uf="q" autocomplete="off"></div>' +
+  out += '<div class="card"><div class="note info" style="justify-content:space-between;align-items:center;margin-bottom:14px"><span>Во вторую выплату за ' + mName(salaryMonth).toLowerCase() + ' войдёт ' + secondPay.length + ' ' + plural(secondPay.length, 'подтверждённый апселл', 'подтверждённых апселла', 'подтверждённых апселлов') + '</span><b>' + money(secondPayTotal) + '</b></div><div class="seg ups-quick" aria-label="Быстрый фильтр апселлов">' +
+    [['', 'Все'], ['pending', 'Ждут подтверждения · ' + allPending], ['earned', 'Уже в зарплате · ' + allEarned]].map(function (o) { return '<button type="button" class="' + (f.status === o[0] ? 'on' : '') + '" data-act="ups-quick-status" data-status="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div><div class="toolbar" style="margin-bottom:14px"><div class="search">' + ic('search') + '<input class="inp" id="uf-q" placeholder="Номер бронирования" value="' + esc(f.q) + '" data-uf="q" autocomplete="off"></div>' +
+    '<input class="inp sm" type="month" id="uf-month" value="' + (f.month || '') + '" data-uf="month" aria-label="Месяц оформления" title="Месяц оформления">' +
     '<input class="inp sm" type="date" id="uf-from" value="' + f.from + '" data-uf="from" aria-label="Дата с" title="Дата с">' +
     '<input class="inp sm" type="date" id="uf-to" value="' + f.to + '" data-uf="to" aria-label="Дата по" title="Дата по">' +
     '<select class="inp sm" id="uf-cat" data-uf="cat" aria-label="Тип"><option value="">Все типы</option>' + cats.map(function (c) { return '<option value="' + c.id + '"' + (f.cat === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select>' +
-    '<select class="inp sm" id="uf-status" data-uf="status" aria-label="Статус"><option value="">Все статусы</option>' + Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (f.status === k ? ' selected' : '') + '>' + STATUS[k].l + '</option>'; }).join('') + '</select>' +
+    '<select class="inp sm" id="uf-status" data-uf="status" aria-label="Статус"><option value="">Все статусы</option><option value="earned"' + (f.status === 'earned' ? ' selected' : '') + '>Уже в зарплате</option>' + Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (f.status === k ? ' selected' : '') + '>' + STATUS[k].l + '</option>'; }).join('') + '</select>' +
     '<select class="inp sm" id="uf-sort" data-uf="sort" aria-label="Сортировка">' + [['date-desc', 'Сначала новые'], ['date-asc', 'Сначала старые'], ['reward-desc', 'По вознаграждению'], ['amount-desc', 'По сумме апселла'], ['booking', 'По номеру брони']].map(function (o) { return '<option value="' + o[0] + '"' + (f.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
     (filtered ? '<button class="btn sm ghost" data-act="uf-reset">Сбросить</button>' : '') + '</div>' +
     (list.length ? '<div class="rows">' + list.map(upsRow).join('') + '</div>' : emptyBox('tag', filtered ? 'По этим условиям ничего не найдено' : 'Добавьте первый апселл — номер бронирования, тип и сумму', filtered ? '' : '<button class="btn sm pri" data-act="ups-new">' + ic('plus') + 'Добавить апселл</button>')) + '</div>';
@@ -1357,17 +1465,23 @@ function dataYears() {
   return Object.keys(ys).sort().reverse();
 }
 function vAnalytics() {
-  var months = anaMonths(), C = months.map(monthCalc), labels = months.map(mShort);
+  var months = anaMonths(), C = months.map(earnedMonth), chartC = months.map(monthCalc), labels = months.map(mShort);
   var withShifts = C.filter(function (c) { return c.shiftCount; });
   var totShifts = C.reduce(function (a, c) { return a + c.shiftCount; }, 0), totBase = C.reduce(function (a, c) { return a + c.base; }, 0);
   var totUps = C.reduce(function (a, c) { return a + c.upsConfirmed; }, 0), totNet = C.reduce(function (a, c) { return a + c.net; }, 0);
-  var totMin = C.reduce(function (a, c) { return a + c.totalMin; }, 0);
-  var activeMonths = C.filter(function (c) { return c.shiftCount || c.upsConfirmed; }).length || 1;
-  var avgUps = Math.round(totUps / activeMonths), avgShift = totShifts ? Math.round(totBase / totShifts) : 0;
+  var totMin = C.reduce(function (a, c) { return a + c.totalMin; }, 0), totHolidayPay = C.reduce(function (a, c) { return a + c.holidayPay; }, 0);
+  var monthsWithUps = C.filter(function (c) { return c.upsConfirmed; }).length;
+  var avgUps = monthsWithUps ? Math.round(totUps / monthsWithUps) : 0, avgShift = totShifts ? Math.round(totBase / totShifts) : 0;
+  var avgHour = totMin ? E.rnd(totBase * 60 / totMin) : null;
+  var incomeBeforeTax = totBase + totUps, upsShare = incomeBeforeTax ? totUps * 100 / incomeBeforeTax : null;
+  var bestShift = null;
+  C.forEach(function (c) { c.workedShifts.forEach(function (s) { var pay = E.shiftPay(s).total; if (!bestShift || pay > bestShift.pay) bestShift = { date: s.date, pay: pay }; }); });
   var out = '<div class="head"><div class="head-l"><div class="eyebrow">Аналитика</div><h1>Статистика заработка</h1></div><div class="head-r"><div class="seg">' +
     [['6', '6 мес'], ['12', '12 мес'], ['24', '24 мес']].concat(dataYears().map(function (y) { return [y, y]; })).map(function (o) { return '<button class="' + (S.ui.ana === o[0] ? 'on' : '') + '" data-act="ana" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div></div></div>';
   out += '<div class="grid g4">' + tile('На руки за период', money(totNet), months.length + ' мес.', 'hero') + tile('Отработано', hrs(totMin), totShifts + ' ' + plural(totShifts, 'смена', 'смены', 'смен')) +
-    tile('Средний заработок за смену', money(avgShift), 'часы и праздничные, без апселлов') + tile('Средний доход от апселлов', money(avgUps), 'в месяц, по месяцам с данными') + '</div>';
+    tile('Средний заработок за смену', totShifts ? money(avgShift) : '—', 'часы и праздничные, без апселлов') + tile('Средний доход от апселлов', monthsWithUps ? money(avgUps) : '—', 'за месяц с подтверждёнными апселлами') +
+    tile('Средний заработок за час', avgHour == null ? '—' : money(avgHour), 'по отработанным часам') + tile('Доход от праздничных смен', totShifts ? money(totHolidayPay) : '—', 'доплата за праздничные часы') +
+    tile('Доля апселлов в начислениях', upsShare == null ? '—' : (Math.round(upsShare * 10) / 10).toLocaleString('ru-RU') + '%', 'до налога') + tile('Самая прибыльная смена', bestShift ? money(bestShift.pay) : '—', bestShift ? dShort(bestShift.date) : 'нет данных за период') + '</div>';
   if (!withShifts.length && !totUps) out += '<div class="note info">' + ic('info') + '<div>За выбранный период ещё нет смен и апселлов — графики заполнятся по мере ведения учёта.</div></div>';
   function box(id, title, sub) { return '<div class="card"><div class="card-h"><div><h3>' + title + '</h3>' + (sub ? '<div class="muted small">' + sub + '</div>' : '') + '</div></div><div class="chart-box"><canvas id="' + id + '" aria-label="' + esc(title) + '"></canvas></div></div>'; }
   out += '<div class="grid g2">' + box('a1', 'Динамика зарплаты', 'Высота столбца — начислено; делится на «на руки» и налог') + box('a2', 'Доход от апселлов', 'Подтверждённое вознаграждение и среднее за месяц') +
@@ -1375,16 +1489,23 @@ function vAnalytics() {
     box('a5', 'Обычные и праздничные часы', '') + box('a6', 'Средняя зарплата за смену', 'Заработок за часы ÷ число смен') + '</div>';
   queueBar('a1', labels, [{ label: 'На руки', data: C.map(function (c) { return c.net / 100; }), color: 's1' }, { label: 'Налог', data: C.map(function (c) { return c.tax / 100; }), color: 's2' }], { money: true, stacked: true,
     footer: function (items) { var i = items[0].dataIndex; return 'Начислено: ' + money(C[i].accrued); } });
-  queueBar('a2', labels, [{ label: 'Апселлы', data: C.map(function (c) { return c.upsConfirmed / 100; }), color: 's1' }, { label: 'Среднее', type: 'line', dash: true, data: C.map(function () { return avgUps / 100; }), color: 's2' }], { money: true });
-  queueBar('a3', labels, [{ label: 'В расчёте', data: C.map(function (c) { return c.upsCountConfirmed; }), color: 's1' }, { label: 'Ожидают', data: C.map(function (c) { return c.upsCountPending; }), color: 's2' }], { stacked: true });
+  queueBar('a2', labels, [{ label: 'Апселлы', data: C.map(function (c) { return c.upsConfirmed / 100; }), color: 's1' }, { label: 'Среднее', type: 'line', dash: true, data: C.map(function () { return monthsWithUps ? avgUps / 100 : null; }), color: 's2' }], { money: true });
+  queueBar('a3', labels, [{ label: 'В расчёте', data: chartC.map(function (c) { return c.upsCountConfirmed; }), color: 's1' }, { label: 'Ожидают', data: chartC.map(function (c) { return c.upsCountPending; }), color: 's2' }], { stacked: true });
   queueBar('a4', labels, [{ label: 'Часы', data: C.map(function (c) { return c.totalMin / 60; }), color: 's1' }], { hours: true });
   queueBar('a5', labels, [{ label: 'Обычные', data: C.map(function (c) { return c.regularMin / 60; }), color: 's1' }, { label: 'Праздничные', data: C.map(function (c) { return c.holidayMin / 60; }), color: 's2' }], { hours: true, stacked: true });
   queueBar('a6', labels, [{ label: 'За смену', type: 'line', data: C.map(function (c) { return c.shiftCount ? c.base / c.shiftCount / 100 : null; }), color: 's1' }], { money: true, type: 'line' });
 
+  var thisMonth = earnedMonth(curMonth()), lastMonth = earnedMonth(E.addMonths(curMonth(), -1));
+  var hasLastMonth = lastMonth.shiftCount || lastMonth.upsConfirmed;
+  var deltaNet = thisMonth.net - lastMonth.net;
+  out += '<div class="card"><div class="card-h"><div><h3>Сравнение с предыдущим месяцем</h3><div class="muted small">На руки · ' + mName(curMonth()) + ' и ' + mName(lastMonth.month) + '</div></div>' +
+    (hasLastMonth ? '<span class="pill ' + (deltaNet >= 0 ? 'good' : 'warn') + '">' + (deltaNet > 0 ? '+' : deltaNet < 0 ? '−' : '') + money(Math.abs(deltaNet)) + '</span>' : '') + '</div>' +
+    (hasLastMonth ? '<div class="cal-week"><span>Этот месяц</span><span class="muted small">' + thisMonth.shiftCount + ' ' + plural(thisMonth.shiftCount, 'смена', 'смены', 'смен') + ' · ' + money(thisMonth.upsConfirmed) + ' апселлы</span><b>' + money(thisMonth.net) + '</b></div><div class="cal-week"><span>Предыдущий</span><span class="muted small">' + lastMonth.shiftCount + ' ' + plural(lastMonth.shiftCount, 'смена', 'смены', 'смен') + ' · ' + money(lastMonth.upsConfirmed) + ' апселлы</span><b>' + money(lastMonth.net) + '</b></div>' : '<div class="muted small">Нет данных за предыдущий месяц — сравнение появится после внесения смен или апселлов.</div>') + '</div>';
+
   // Сравнение месяцев
   var sel = S.ui.compare.filter(function (x) { return months.indexOf(x) >= 0; });
   if (!sel.length) sel = months.slice(-2);
-  var SC = sel.map(monthCalc);
+  var SC = sel.map(earnedMonth);
   var metrics = [['Часы', function (c) { return c.totalMin; }, hrs], ['Смены', function (c) { return c.shiftCount; }, String], ['Праздничные часы', function (c) { return c.holidayMin; }, hrs],
     ['Базовая зарплата', function (c) { return c.base; }, money], ['Апселлы (в расчёте)', function (c) { return c.upsConfirmed; }, money], ['Кол-во апселлов', function (c) { return c.upsCountConfirmed; }, String],
     ['Начислено', function (c) { return c.accrued; }, money], ['Налог', function (c) { return c.tax; }, money], ['На руки', function (c) { return c.net; }, money],
@@ -1536,16 +1657,19 @@ var ACTIONS = {
   'shift-del': function (el, id) { deleteShift(id); },
   'shift-done': function (el, id) { var s = S.shifts.filter(function (x) { return x.id === id; })[0]; if (s) openShift(s, null, true); },
   'shift-mode': function (el) { S.ui.shiftMode = el.getAttribute('data-m'); render(); },
+  'ups-quick-status': function (el) { S.ui.uf.status = el.getAttribute('data-status') || ''; render(); },
   'cal-day': function (el, id, e) {
     var sh = e.target.closest('.sh');
-    if (sh) { var s = S.shifts.filter(function (x) { return x.id === sh.getAttribute('data-id'); })[0]; if (s) return isClosedDate(s.date) ? toast('Период закрыт — смену нельзя изменить. Откройте его в «Расчёте зарплаты».') : openShift(s); }
+    if (sh) { var s = S.shifts.filter(function (x) { return x.id === sh.getAttribute('data-id'); })[0]; if (s) return openShiftDetails(s); }
+    var dayShift = S.shifts.filter(function (x) { return x.date === el.getAttribute('data-date'); })[0];
+    if (dayShift) return openShiftDetails(dayShift);
     openShift(null, el.getAttribute('data-date'));
   },
   'ups-new': function () { openUpsell(null); },
   'ups-edit': function (el, id) { openUpsell(S.upsells.filter(function (u) { return u.id === id; })[0]); },
   'ups-del': function (el, id) { deleteUpsell(id); },
   'ups-status': function (el, id) { openStatus(id); },
-  'uf-reset': function () { S.ui.uf = { q: '', from: '', to: '', cat: '', status: '', sort: S.ui.uf.sort }; render(); },
+  'uf-reset': function () { S.ui.uf = { q: '', month: '', from: '', to: '', cat: '', status: '', sort: S.ui.uf.sort }; render(); },
   'tax-save': function (el) { saveTaxOverride(el.getAttribute('data-key')); },
   'tax-reset': function (el) {
     var key = el.getAttribute('data-key'), pi = Object.assign({}, S.periods[key] || {});
