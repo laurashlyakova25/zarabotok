@@ -223,7 +223,7 @@
     var keys = ['regularMin', 'holidayMin', 'totalMin', 'regularPay', 'holidayPay', 'base',
       'upsConfirmed', 'upsConfirmedRaw', 'upsOverLimit', 'upsPending', 'upsCountConfirmed', 'upsCountPending',
       'bonusTotal', 'bonusCount', 'accrued', 'tax', 'shiftCount', 'plannedCount', 'plannedMin', 'plannedPay'];
-    var t = { month: month, p1: p1, p2: p2, upsCap: p2.upsCap };
+    var t = { month: month, p1: p1, p2: p2, upsCap: p2.upsCap, workedShifts: p1.workedShifts.concat(p2.workedShifts) };
     keys.forEach(function (k) { t[k] = p1[k] + p2[k]; });
     t.net = t.accrued - t.tax + t.bonusTotal; // налог вычитается один раз; премии чистыми
     return t;
