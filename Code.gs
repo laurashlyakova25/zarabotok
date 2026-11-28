@@ -100,13 +100,19 @@
   // ===== Статусы смен =====
   // В заработок попадает только смена со статусом «Отработана» (done).
   // Старые записи без статуса считаются отработанными: сервер один раз проставляет им статус по времени.
+  // Старые записи без статуса считаются отработанными; будущая смена со статусом done ждёт окончания.
   function shiftStartMs(s) { var p = s.date.split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 0, 0, 0).getTime() + (parseTime(s.start) || 0) * 60000; }
   function shiftEndMs(s) { return shiftStartMs(s) + (shiftSpan(s.start, s.end) || 0) * 60000; }
-  function isWorked(s) { return !s.status || s.status === 'done'; }
+  function isWorked(s, now) {
+    if (!s.status) return true;
+    if (s.status !== 'done') return false;
+    now = now == null ? Date.now() : now;
+    return now >= shiftEndMs(s);
+  }
   // Для отображения: done, inprogress (идёт сейчас), awaiting (закончилась, но не подтверждена), planned
   function shiftState(s, now) {
-    if (isWorked(s)) return 'done';
     now = now == null ? Date.now() : now;
+    if (isWorked(s, now)) return 'done';
     if (now >= shiftEndMs(s)) return 'awaiting';
     if (s.status === 'inprogress' || now >= shiftStartMs(s)) return 'inprogress';
     return 'planned';

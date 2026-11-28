@@ -351,26 +351,26 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .home-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
 .home-bar .monthsw { flex: 1 1 220px; justify-content: space-between; max-width: 320px; }
 .home-bar .monthsw .lbl { flex: 1; }
-.home-actions { display: flex; gap: 8px; }
+.home-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .home-actions .btn { height: 38px; padding: 0 14px; }
-@media (max-width: 520px) {
-  .home-bar .monthsw { max-width: none; flex-basis: 100%; }
-  .home-actions { width: 100%; }
-  .home-actions .btn { flex: 1; }
-  .hero-sub { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .hero-sub > div + div { padding-left: 0; margin-left: 0; border-left: 0; }
-  .hero-sub b { font-size: 15px; overflow-wrap: anywhere; }
-}
 
 .hero { background: var(--hero-bg); color: var(--hero-ink); border-radius: var(--r-lg); padding: 22px 22px 20px; display: flex; flex-direction: column; gap: 6px; }
 .hero-k { font-size: 13px; letter-spacing: .02em; color: color-mix(in srgb, var(--hero-ink) 72%, transparent); }
 .hero-v { font-family: var(--ff-display); font-size: clamp(38px, 10vw, 54px); line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .hero-sub { display: flex; gap: 0; margin-top: 14px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--hero-ink) 18%, transparent); }
 .hero-sub > div { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
-.hero-sub > div + div { padding-left: 18px; margin-left: 18px; border-left: 1px solid color-mix(in srgb, var(--hero-ink) 18%, transparent); }
+.hero-sub > div + div { padding-left: 14px; margin-left: 14px; border-left: 1px solid color-mix(in srgb, var(--hero-ink) 18%, transparent); }
 .hero-sub span { font-size: 12.5px; color: color-mix(in srgb, var(--hero-ink) 70%, transparent); }
 .hero-sub b { font-weight: 500; font-size: 17px; font-variant-numeric: tabular-nums; }
 .hero-note { margin-top: 10px; font-size: 13px; color: color-mix(in srgb, var(--hero-ink) 75%, transparent); }
+@media (max-width: 520px) {
+  .home-bar .monthsw { max-width: none; flex-basis: 100%; }
+  .home-actions { width: 100%; gap: 6px; }
+  .home-actions .btn { flex: 1 1 auto; padding: 0 10px; font-size: 13px; gap: 5px; }
+  .hero-sub { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+  .hero-sub > div + div { padding-left: 0; margin-left: 0; border-left: 0; }
+  .hero-sub b { font-size: 16px; overflow-wrap: anywhere; }
+}
 .forecast { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; border: 1px dashed var(--line); border-radius: var(--r-lg); background: color-mix(in srgb, var(--surface) 72%, var(--surface-2)); }
 .forecast > b { font-family: var(--ff-display); font-size: 22px; font-weight: 400; white-space: nowrap; }
 
@@ -395,14 +395,16 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .prow-head span:not(:first-child) { text-align: right; }
 .pname { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
 .pname > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.pname b { font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.pname b { font-weight: 600; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .pname span { font-size: 12.5px; color: var(--muted); }
+.pname .pill { height: 20px; padding: 0 7px; font-size: 11px; }
 .pmark { width: 8px; height: 8px; border-radius: 2px; margin-top: 7px; flex: none; }
 .pmark.p1 { background: var(--graphite); }
 .pmark.p2 { background: var(--accent); }
 .plock { width: 13px; height: 13px; color: var(--muted); }
 .pv { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pv .pl { display: none; }
+.pv .psub { display: block; font-size: 11.5px; font-weight: 400; font-family: var(--ff-ui); color: var(--muted); margin-top: 2px; white-space: normal; }
 .pv.net { font-weight: 600; }
 .prow-total { padding: 14px 0 12px; }
 .prow-total .pname b { font-weight: 600; }
@@ -411,12 +413,14 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
   .prow-head { display: none; }
   .prow { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name net" "acc tax"; row-gap: 8px; }
   .prow .pname { grid-area: name; }
-  .prow .pv.net { grid-area: net; font-size: 17px; }
+  .prow .pv { white-space: normal; }
+  .prow .pv.net { grid-area: net; font-size: 17px; white-space: nowrap; }
+  .prow .pv.net .psub { white-space: normal; max-width: 150px; margin-left: auto; }
   .prow .pv:nth-of-type(2) { grid-area: acc; text-align: left; }
   .prow .pv:nth-of-type(3) { grid-area: tax; }
   .pv .pl { display: inline; color: var(--muted); font-size: 12.5px; margin-right: 6px; font-weight: 400; }
   .pv.net .pl { display: none; }
-  .prow .pv:nth-of-type(2), .prow .pv:nth-of-type(3) { font-size: 13.5px; }
+  .prow .pv:nth-of-type(2), .prow .pv:nth-of-type(3) { font-size: 13px; }
 }
 .home-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 @media (max-width: 760px) { .home-lists { grid-template-columns: minmax(0, 1fr); } }
@@ -712,9 +716,9 @@ function todayISO() { return E.toISO(new Date()); }
 function curMonth() { return todayISO().slice(0, 7); }
 
 var S = {
-  ready: false, loadErr: null, stale: false, db: null, uid: null, userName: '', refs: {},
+  ready: false, loadErr: null, stale: false, cachedAt: null, userName: '',
   settings: null, periods: {}, log: [], shifts: [], upsells: [], payments: [],
-  loaded: {}, pending: 0, syncErr: false,
+  pending: 0, syncErr: false,
   ui: {
     view: 'home', month: curMonth(), shiftMode: 'list',
     uf: { q: '', month: '', from: '', to: '', cat: '', status: '', sort: 'date-desc' },
@@ -825,7 +829,7 @@ function errText(e) {
   var m = (e && (e.message || String(e))) || '';
   if (/lock|timed out|тайм-аут|Время ожидания/i.test(m)) return 'Таблица занята другим сохранением. Повторите через несколько секунд.';
   if (/^network$|NetworkError|Failed to fetch|Load failed|сет/i.test(m)) return 'Нет связи с Google. Изменение не сохранено — данные перезагружены из таблицы.';
-  if (/authoriz|Authorization|permission|разреш/i.test(m)) return 'Нужно заново войти в Google-аккаунт. Обновите страницу.';
+  if (/authoriz|Authorization|permission|разреш/i.test(m)) return 'Нет доступа к веб-приложению. Проверьте, что при развёртывании Apps Script выбран доступ «Все».';
   if (m && m.length < 180) return 'Не сохранено: ' + m.replace(/^Error:\s*/, '');
   return 'Не удалось сохранить в Google Таблицу. Данные перезагружены.';
 }
@@ -833,8 +837,36 @@ function errText(e) {
 /* ---------- Сервер: Google Apps Script API ---------- */
 // Адрес API и ключ хранятся на устройстве — это пропуск к таблице, а не данные. Все записи живут в Google Таблице.
 var CONN_KEY = 'moy-zarabotok-connection';
+var STATE_CACHE_KEY = 'moy-zarabotok-state-v1';
 function readConn() { try { var c = JSON.parse(localStorage.getItem(CONN_KEY) || 'null'); return c && c.url && c.key ? c : null; } catch (e) { return null; } }
 function writeConn(c) { try { if (c) localStorage.setItem(CONN_KEY, JSON.stringify(c)); else localStorage.removeItem(CONN_KEY); return true; } catch (e) { return false; } }
+function readStateCache() {
+  if (!CONN || !CONN.url) return null;
+  try {
+    var c = JSON.parse(localStorage.getItem(STATE_CACHE_KEY) || 'null');
+    return c && c.url === CONN.url && c.settings ? c : null;
+  } catch (e) { return null; }
+}
+function writeStateCache(st) {
+  if (!CONN || !CONN.url || !st || !st.settings) return;
+  try {
+    localStorage.setItem(STATE_CACHE_KEY, JSON.stringify({
+      url: CONN.url, settings: st.settings, periods: st.periods || {}, shifts: st.shifts || [],
+      upsells: st.upsells || [], payments: st.payments || [], log: (st.log || []).slice(0, 150),
+      rev: st.rev, meta: st.meta || {}, cachedAt: Date.now()
+    }));
+  } catch (e) { }
+}
+function clearStateCache() { try { localStorage.removeItem(STATE_CACHE_KEY); } catch (e) { } }
+function useCachedState() {
+  var c = readStateCache();
+  if (!c) return false;
+  S.settings = c.settings; S.periods = c.periods || {}; S.shifts = c.shifts || []; S.upsells = c.upsells || []; S.payments = c.payments || [];
+  S.log = c.log || []; S.rev = c.rev || 0; S.meta = c.meta || {}; S.cachedAt = c.cachedAt || null;
+  S.ready = true; S.stale = true; S.loadErr = null;
+  invalidate(); render(); setSync();
+  return true;
+}
 var CONN = readConn();
 function hasGas() { return !!CONN; }
 function apiCall(conn, fn, args) {
@@ -872,7 +904,11 @@ function flush() {
   flushing = true;
   var batch = outbox.splice(0);
   gs('apply', JSON.stringify(batch.map(function (b) { return b.op; })))
-    .then(function (rev) { S.rev = rev; S.syncErr = false; S.lastSync = Date.now(); return true; })
+    .then(function (rev) {
+      S.rev = rev; S.syncErr = false; S.stale = false; S.cachedAt = null; S.lastSync = Date.now();
+      writeStateCache(Object.assign(state(), { log: S.log, rev: S.rev, meta: S.meta }));
+      return true;
+    })
     .catch(function (e) { S.syncErr = true; toast(errText(e), 'err'); return false; })
     .then(function (ok) {
       S.pending -= batch.length; flushing = false;
@@ -884,8 +920,9 @@ function flush() {
 }
 function setSync() {
   $$('.sync').forEach(function (el) {
-    var cls = S.pending ? 'busy' : (S.syncErr ? 'err' : 'ok');
-    el.innerHTML = '<i class="dot ' + cls + '"></i>' + (S.pending ? 'Сохранение в таблицу…' : S.syncErr ? 'Ошибка сохранения' : 'Сохранено в Google Таблице') +
+    var cls = S.pending ? 'busy' : (S.syncErr || S.stale ? 'err' : 'ok');
+    var txt = S.pending ? 'Сохранение в таблицу…' : S.syncErr ? 'Ошибка сохранения' : S.stale ? 'Офлайн-режим' : 'Сохранено в Google Таблице';
+    el.innerHTML = '<i class="dot ' + cls + '"></i>' + txt +
       (S.pending ? '' : ' <button type="button" class="linkbtn" data-act="reload">обновить</button>');
   });
 }
@@ -916,26 +953,37 @@ function delItem(kind, id) {
 }
 function applyState(st) {
   S.settings = st.settings; S.periods = st.periods || {}; S.shifts = st.shifts || []; S.upsells = st.upsells || []; S.payments = st.payments || [];
-  S.log = st.log || []; S.rev = st.rev; S.meta = st.meta || {}; S.ready = true; S.loadErr = null; S.lastSync = Date.now();
+  S.log = st.log || []; S.rev = st.rev; S.meta = st.meta || {}; S.ready = true; S.stale = false; S.syncErr = false; S.cachedAt = null; S.loadErr = null; S.lastSync = Date.now();
+  writeStateCache(st);
   invalidate(); render(); setSync();
 }
 function reload(force) {
   if (!hasGas() || (S.pending && !force)) return Promise.resolve();
-  return gs('getAll').then(function (txt) { applyState(JSON.parse(txt)); }).catch(function (e) { if (!S.ready) { S.loadErr = 'err'; S.loadMsg = errText(e); render(); } else toast(errText(e), 'err'); });
+  return gs('getAll').then(function (txt) { applyState(JSON.parse(txt)); }).catch(function (e) {
+    if (!S.ready) {
+      if (e.code !== 'unauthorized' && e.code !== 'no_key' && useCachedState()) return;
+      S.loadErr = 'err'; S.loadMsg = errText(e); render();
+    } else {
+      var wasStale = S.stale;
+      if (e.message === 'network') { S.stale = true; render(); setSync(); }
+      if (!(wasStale && e.message === 'network')) toast(errText(e), 'err');
+    }
+  });
 }
 function checkRemote() {
   if (!S.ready || S.pending || flushing || document.hidden) return;
-  gs('getRev').then(function (r) { if (r !== S.rev && !S.pending && !flushing) reload(); }).catch(function () { });
+  gs('getRev').then(function (r) { if ((S.stale || r !== S.rev) && !S.pending && !flushing) reload(); }).catch(function () { });
 }
 function initCloud() {
   if (!hasGas()) { S.loadErr = 'connect'; render(); return; }
-  var timer = setTimeout(function () { if (!S.ready) { S.loadErr = 'timeout'; render(); } }, 25000);
+  if (navigator.onLine === false) useCachedState();
+  var timer = setTimeout(function () { if (!S.ready && !useCachedState()) { S.loadErr = 'timeout'; render(); } }, 25000);
   reload(true).then(function () { clearTimeout(timer); });
   setInterval(checkRemote, 30000);
+  window.addEventListener('online', function () { checkRemote(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { checkRemote(); render(); } });
   window.addEventListener('beforeunload', function (e) { if (S.pending) { e.preventDefault(); e.returnValue = ''; } });
 }
-S.dirty = { settings: 0, periods: 0, log: 0 };
 
 /* ---------- модальные окна ---------- */
 var modalStack = [];
@@ -1042,11 +1090,12 @@ function renderNow() {
   var body = ({ home: vHome, shifts: vShifts, upsells: vUpsells, salary: vSalary, payments: vPayments, analytics: vAnalytics, export: vExport, config: vConfig, more: vMore }[v] || vHome)();
   scheduleShiftRefresh();
   var navOn = function (k) { return k === v || (k === 'more' && ['payments', 'analytics', 'export', 'config', 'more'].indexOf(v) >= 0); };
+  var staleTime = S.cachedAt ? ' (копия от ' + dShort(E.toISO(new Date(S.cachedAt))) + ' ' + E.pad(new Date(S.cachedAt).getHours()) + ':' + E.pad(new Date(S.cachedAt).getMinutes()) + ')' : '';
   root.innerHTML =
     '<div class="app"><aside class="side"><div class="brand"><img class="brand-mark" src="icon-192.png" alt=""><div><div class="brand-name">Мой заработок</div><div class="brand-sub">учёт смен и апселлов</div></div></div>' +
     '<nav class="nav">' + NAV.map(function (n) { return '<a href="#' + n[0] + '" class="' + (v === n[0] ? 'on' : '') + '">' + ic(n[2]) + n[1] + '</a>'; }).join('') + '</nav>' +
     '<div class="side-foot"><span class="sync"></span><span>' + ic('shield').replace('<svg', '<svg style="width:12px;height:12px;vertical-align:-1px"') + ' Доступ по вашему секретному ключу</span>' + (S.meta.spreadsheetUrl ? '<a href="' + esc(S.meta.spreadsheetUrl) + '" target="_blank" rel="noopener">Открыть таблицу</a>' : '') + '</div></aside>' +
-    '<main class="main"><div class="wrap">' + (S.stale ? '<div class="note warn">' + ic('info') + '<div>Облако пока не ответило — показаны последние сохранённые данные. Изменения сохранятся, когда появится связь.</div></div>' : '') + body + '</div></main>' +
+    '<main class="main"><div class="wrap">' + (S.stale ? '<div class="note warn">' + ic('info') + '<div>Офлайн-режим' + staleTime + ': показаны последние загруженные данные. Для сохранения изменений нужен интернет. <button type="button" class="linkbtn" data-act="reload">Проверить связь</button></div></div>' : '') + body + '</div></main>' +
     '<nav class="bottom">' + BOTTOM.map(function (n) { return '<a href="#' + n[0] + '" class="' + (navOn(n[0]) ? 'on' : '') + '">' + ic(n[2]) + '<span>' + n[1] + '</span></a>'; }).join('') + '</nav></div>';
   setSync();
   chartQueue.forEach(function (q) {
@@ -1121,6 +1170,9 @@ function emptyBox(icon, text, btn) { return '<div class="empty">' + ic(icon) + '
 /* ===== Главная ===== */
 function vHome() {
   var m = S.ui.month, M = monthCalc(m), earned = earnedMonth(m), forecast = remainingShiftForecast(m), now = new Date(), h = now.getHours();
+  var ps1 = E.paymentSummary(state(), m, 1), ps2 = E.paymentSummary(state(), m, 2);
+  var paidMonth = ps1.received + ps2.received;
+  var toReceive = earned.net - paidMonth;
   var greet = h < 6 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер';
   var name = S.settings.displayName || S.userName;
   var today = todayISO();
@@ -1128,13 +1180,20 @@ function vHome() {
 
   // Шапка: приветствие, месяц, быстрые действия
   out += '<div class="home-top"><div class="home-greet"><span>' + greet + (name ? ', ' + esc(name) : '') + '</span><span class="muted">' + dDM(today) + ', ' + WD[now.getDay()].toLowerCase() + '</span></div>' +
-    '<div class="home-bar">' + monthSwitch() + '<div class="home-actions"><button class="btn sm pri" data-act="shift-new">' + ic('plus') + 'Смена</button><button class="btn sm" data-act="ups-new">' + ic('plus') + 'Апселл</button></div></div></div>';
+    '<div class="home-bar">' + monthSwitch() + '<div class="home-actions"><button class="btn sm pri" data-act="shift-new">' + ic('plus') + 'Смена</button><button class="btn sm" data-act="ups-new">' + ic('plus') + 'Апселл</button><button class="btn sm" data-act="pay-new" data-month="' + m + '">' + ic('plus') + 'Выплата</button></div></div></div>';
 
-  // Блок 1. Зарплата на руки
-  out += '<section class="hero" aria-label="Заработано на текущий момент"><div class="hero-k">Заработано после расчётного налога · ' + mName(m).toLowerCase() + '</div>' +
-    '<div class="hero-v">' + money(earned.net) + '</div>' +
-    '<div class="hero-sub"><div><span>Зарплата за смены</span><b>' + money(earned.base) + '</b></div><div><span>Апселлы в расчёте</span><b>' + money(earned.upsConfirmed) + '</b></div><div><span>Налог</span><b>' + (earned.tax ? '−' : '') + money(earned.tax) + '</b></div></div>' +
-    (M.upsCountPending ? '<div class="hero-note">' + money(M.upsPending) + ' апселлов ожидают подтверждения и пока не входят в сумму</div>' : '') + '</section>';
+  // Блок 1. Осталось получить (заработано − выплачено)
+  var heroNotes = [];
+  if (paidMonth > 0) {
+    if (toReceive > 0) heroNotes.push('Всего заработано на руки: ' + money(earned.net));
+    else if (toReceive === 0) heroNotes.push('Месяц выплачен полностью (' + money(earned.net) + ')');
+    else heroNotes.push('Заработано на руки ' + money(earned.net) + ' — выплачено больше на ' + money(Math.abs(toReceive)));
+  }
+  if (M.upsCountPending) heroNotes.push(money(M.upsPending) + ' апселлов ожидают подтверждения и пока не входят в сумму');
+  out += '<section class="hero" aria-label="Осталось получить"><div class="hero-k">' + (toReceive < 0 ? 'Переплата / аванс вперёд · ' : 'Осталось получить · ') + mName(m).toLowerCase() + '</div>' +
+    '<div class="hero-v">' + (toReceive < 0 ? '−' : '') + money(Math.abs(toReceive)) + '</div>' +
+    '<div class="hero-sub"><div><span>Зарплата за смены</span><b>' + money(earned.base) + '</b></div><div><span>Апселлы в расчёте</span><b>' + money(earned.upsConfirmed) + '</b></div><div><span>Налог</span><b>' + (earned.tax ? '−' : '') + money(earned.tax) + '</b></div><div><span>Выплачено</span><b>' + money(paidMonth) + '</b></div></div>' +
+    (heroNotes.length ? '<div class="hero-note">' + heroNotes.join(' · ') + '</div>' : '') + '</section>';
 
   // Блок 2. Статистика за месяц
   out += '<section class="stats" aria-label="Статистика за месяц">' +
@@ -1144,10 +1203,12 @@ function vHome() {
   out += '<section class="forecast"><div><div class="eyebrow">Отдельно от заработанного</div><h3 style="margin-top:4px">Прогноз оставшихся смен</h3><div class="muted small">' + forecast.count + ' ' + plural(forecast.count, 'смена', 'смены', 'смен') + ' · ' + hrs(forecast.minutes) + ' · до налога</div></div><b>' + money(forecast.pay) + '</b></section>';
 
   // Блок 3. Начисления за месяц
-  out += '<section class="periods"><div class="sec-h"><h3>Начисления за месяц</h3><a href="#salary" class="small">Подробный расчёт</a></div>' +
+  var totLeft = M.net - paidMonth;
+  var totPaySub = paidMonth > 0 ? '<span class="psub">получено ' + money(paidMonth) + (totLeft > 0 ? ' · ост. ' + money(totLeft) : totLeft < 0 ? ' · переплата ' + money(-totLeft) : ' · полностью') + '</span>' : '';
+  out += '<section class="periods"><div class="sec-h"><h3>Начисления за месяц</h3><div class="inline" style="gap:14px"><a href="#payments" class="small">Выплаты</a><a href="#salary" class="small">Подробный расчёт</a></div></div>' +
     '<div class="prow prow-head" aria-hidden="true"><span></span><span>Начислено</span><span>Налог</span><span>На руки</span></div>' +
-    periodRow(M.p1) + periodRow(M.p2) +
-    '<div class="prow prow-total"><div class="pname"><b>Итого за месяц</b></div><div class="pv"><span class="pl">Начислено</span>' + money(M.accrued) + '</div><div class="pv"><span class="pl">Налог</span>' + (M.tax ? '−' : '') + money(M.tax) + '</div><div class="pv net"><span class="pl">На руки</span>' + money(M.net) + '</div></div></section>';
+    periodRow(M.p1, ps1) + periodRow(M.p2, ps2) +
+    '<div class="prow prow-total"><div class="pname"><b>Итого за месяц</b></div><div class="pv"><span class="pl">Начислено</span>' + money(M.accrued) + '</div><div class="pv"><span class="pl">Налог</span>' + (M.tax ? '−' : '') + money(M.tax) + '</div><div class="pv net"><span class="pl">На руки</span>' + money(M.net) + totPaySub + '</div></div></section>';
 
   // Динамика (один график с переключателем)
   var months = []; for (var i = 5; i >= 0; i--) months.push(E.addMonths(m, -i));
@@ -1175,10 +1236,14 @@ function vHome() {
   return out + '</div>';
 }
 function stat(k, v) { return '<div class="stat"><div class="stat-k">' + k + '</div><div class="stat-v">' + v + '</div></div>'; }
-function periodRow(p) {
+function periodRow(p, ps) {
+  ps = ps || E.paymentSummary(state(), p.month, p.half);
   var cap = p.includesUpsells ? 'часы, праздничные' + (p.upsConfirmed ? ' и апселлы ' + money(p.upsConfirmed) : ' и апселлы') : 'часы и праздничные, без апселлов';
-  return '<div class="prow"><div class="pname"><span class="pmark p' + p.half + '"></span><div><b>' + periodTitle(p.month, p.half) + (p.closed ? ' ' + ic('lock').replace('<svg', '<svg class="plock"') : '') + '</b><span>' + cap + '</span></div></div>' +
-    '<div class="pv"><span class="pl">Начислено</span>' + money(p.accrued) + '</div><div class="pv"><span class="pl">Налог ' + pct(p.taxRate) + '</span>' + (p.tax ? '−' : '') + money(p.tax) + '</div><div class="pv net"><span class="pl">На руки</span>' + money(p.net) + '</div></div>';
+  var showPill = p.net > 0 || ps.received > 0;
+  var pst = PAYST[ps.status];
+  var paySub = ps.received > 0 ? '<span class="psub">' + (ps.diff === 0 ? 'выплачено' : ps.diff < 0 ? 'получено ' + money(ps.received) + ' · ост. ' + money(-ps.diff) : 'получено ' + money(ps.received) + ' · переплата ' + money(ps.diff)) + '</span>' : '';
+  return '<div class="prow"><div class="pname"><span class="pmark p' + p.half + '"></span><div><b>' + periodTitle(p.month, p.half) + (p.closed ? ' ' + ic('lock').replace('<svg', '<svg class="plock"') : '') + (showPill ? ' <span class="pill ' + pst.c + '">' + pst.l + '</span>' : '') + '</b><span>' + cap + '</span></div></div>' +
+    '<div class="pv"><span class="pl">Начислено</span>' + money(p.accrued) + '</div><div class="pv"><span class="pl">Налог ' + pct(p.taxRate) + '</span>' + (p.tax ? '−' : '') + money(p.tax) + '</div><div class="pv net"><span class="pl">На руки</span>' + money(p.net) + paySub + '</div></div>';
 }
 
 function halfCard(p, detailed) {
@@ -1616,8 +1681,12 @@ function vConfig() {
 var VIEWS = ['home', 'shifts', 'upsells', 'salary', 'payments', 'analytics', 'export', 'config', 'more'];
 function route() { var h = (location.hash || '').replace('#', ''); S.ui.view = VIEWS.indexOf(h) >= 0 ? h : 'home'; if (S.ui.view === 'export' && S.ready && hasGas()) loadBackupInfo(); render(); window.scrollTo(0, 0); }
 window.addEventListener('hashchange', route);
-// Навигация внутри приложения без перехода страницы (веб-приложение Google работает во фрейме)
-function navTo(v) { if (VIEWS.indexOf(v) < 0) v = 'home'; S.ui.view = v; if (v === 'export' && S.ready && hasGas()) loadBackupInfo(); render(); window.scrollTo(0, 0); }
+function navTo(v) {
+  if (VIEWS.indexOf(v) < 0) v = 'home';
+  var target = '#' + v;
+  if (location.hash !== target) { location.hash = target; return; }
+  route();
+}
 document.addEventListener('click', function (e) {
   var a = e.target.closest('a[href^="#"]'); if (!a || a.hasAttribute('download')) return;
   e.preventDefault(); navTo(a.getAttribute('href').slice(1));
@@ -1699,7 +1768,7 @@ var ACTIONS = {
   backup: function () { downloadBackup(); },
   'backup-drive': function () { backupToDrive(); },
   'auto-backup': function () { toggleAutoBackup(); },
-  reload: function () { reload(true).then(function () { toast('Данные обновлены из таблицы'); }); },
+  reload: function () { reload(true).then(function () { if (!S.stale && S.ready) toast('Данные обновлены из таблицы'); }); },
   'hist-new': function (el) { openHist(el.getAttribute('data-kind')); },
   'hist-del': function (el, id) { deleteHist(el.getAttribute('data-kind'), id); },
   'cf-profile': function () {
@@ -1732,7 +1801,7 @@ var ACTIONS = {
   'log-all': function () { S.ui.logAll = !S.ui.logAll; render(); },
   disconnect: function () {
     ask({ title: 'Отключить это устройство?', text: 'Адрес и ключ будут удалены с этого устройства. Данные в Google Таблице не изменятся; чтобы снова войти, понадобится ключ.', ok: 'Отключить', danger: true }).then(function (k) {
-      if (!k) return; writeConn(null); CONN = null; S.ready = false; S.loadErr = 'connect'; S.loadMsg = ''; render();
+      if (!k) return; writeConn(null); clearStateCache(); CONN = null; S.ready = false; S.stale = false; S.cachedAt = null; S.loadErr = 'connect'; S.loadMsg = ''; render();
     });
   }
 };
@@ -2013,7 +2082,9 @@ function deleteUpsell(id) {
 /* ===== Выплата ===== */
 function openPayment(p, month, half) {
   var isNew = !p;
-  p = p || { receivedDate: todayISO(), month: month || S.ui.month, half: +(half || 1), amount: null, comment: '' };
+  var m0 = month || S.ui.month;
+  var h0 = half ? +half : (E.paymentSummary(state(), m0, 1).diff < 0 ? 1 : (E.paymentSummary(state(), m0, 2).diff < 0 || (m0 === curMonth() && +todayISO().slice(8) > splitDay()) ? 2 : 1));
+  p = p || { receivedDate: todayISO(), month: m0, half: h0, amount: null, comment: '' };
   if (isNew) { var ps = E.paymentSummary(state(), p.month, +p.half); if (ps.diff < 0) p.amount = -ps.diff; }
   var html = mHead(isNew ? 'Новая выплата' : 'Изменить выплату') + '<form class="modal-b" novalidate><div class="form">' +
     '<div class="field half-w"><label for="p-date">Дата получения денег</label><input class="inp" type="date" id="p-date" value="' + p.receivedDate + '"></div>' +
