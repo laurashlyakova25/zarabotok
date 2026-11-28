@@ -379,6 +379,14 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .stat + .stat { border-left: 1px solid var(--line); }
 .stat-k { font-size: 12.5px; color: var(--muted); }
 .stat-v { font-family: var(--ff-display); font-size: 22px; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stat-s { font-size: 11.5px; color: var(--muted); }
+.stat-s.warn { color: var(--warn); font-weight: 500; }
+.bonus-box { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.bonus-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.bonus-row:first-child { border-top: 0; }
+.bonus-row .bt { font-weight: 500; font-size: 14px; overflow-wrap: anywhere; }
+.bonus-row .bd { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.bonus-row .ba { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
 @media (max-width: 640px) {
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stat:nth-child(3) { border-left: 0; }
@@ -612,17 +620,22 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
     });
     var base = regularPay + holidayPay;
 
-    var upsConfirmed = 0, upsPending = 0, upsCountConfirmed = 0, upsCountPending = 0, upsCancelled = 0;
+    var upsConfirmedRaw = 0, upsPending = 0, upsCountConfirmed = 0, upsCountPending = 0, upsCancelled = 0;
     var upsells = [];
     if (half === upsellHalf) {
       (state.upsells || []).forEach(function (u) {
         if ((u.payMonth || monthOf(u.date)) !== month) return;
         upsells.push(u);
-        if (COUNTED[u.status]) { upsConfirmed += u.reward | 0; upsCountConfirmed++; }
+        if (COUNTED[u.status]) { upsConfirmedRaw += u.reward | 0; upsCountConfirmed++; }
         else if (u.status === 'pending') { upsPending += u.reward | 0; upsCountPending++; }
         else if (u.status === 'cancelled') upsCancelled++;
       });
     }
+    var upsCap = half === upsellHalf
+      ? ((pinfo.closed && pinfo.upsCapSnap != null) ? (pinfo.upsCapSnap | 0) : (st.upsellCap != null ? (st.upsellCap | 0) : 3893100))
+      : 0;
+    var upsConfirmed = (upsCap > 0 && upsConfirmedRaw > upsCap) ? upsCap : upsConfirmedRaw;
+    var upsOverLimit = Math.max(0, upsConfirmedRaw - upsConfirmed);
     var accrued = base + upsConfirmed;
 
     var taxSource = 'history';
@@ -633,7 +646,12 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
     var taxCalc = rnd(accrued * taxRate / 100);
     var manual = pinfo.taxManual != null && pinfo.taxManual !== '';
     var tax = manual ? (pinfo.taxManual | 0) : taxCalc;
-    var net = accrued - tax;
+
+    var bonuses = [], bonusTotal = 0;
+    (state.bonuses || []).forEach(function (b) {
+      if (b.month === month && (+b.half) === half) { bonuses.push(b); bonusTotal += b.amount | 0; }
+    });
+    var net = accrued - tax + bonusTotal;
 
     return {
       key: key, month: month, half: half, from: range.from, to: range.to,
@@ -642,8 +660,10 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
       regularMin: regularMin, holidayMin: holidayMin, totalMin: regularMin + holidayMin,
       regularPay: regularPay, holidayPay: holidayPay, base: base, rateLines: rateLines,
       includesUpsells: half === upsellHalf, upsells: upsells,
-      upsConfirmed: upsConfirmed, upsPending: upsPending, upsCountConfirmed: upsCountConfirmed,
+      upsConfirmed: upsConfirmed, upsConfirmedRaw: upsConfirmedRaw, upsCap: upsCap, upsOverLimit: upsOverLimit,
+      upsPending: upsPending, upsCountConfirmed: upsCountConfirmed,
       upsCountPending: upsCountPending, upsCancelled: upsCancelled,
+      bonuses: bonuses, bonusTotal: bonusTotal, bonusCount: bonuses.length,
       accrued: accrued, taxRate: taxRate, taxSource: taxSource, taxCalc: taxCalc,
       taxManual: manual, tax: tax, net: net
     };
@@ -651,11 +671,12 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 
   function computeMonth(state, month) {
     var p1 = computePeriod(state, month, 1), p2 = computePeriod(state, month, 2);
-    var keys = ['regularMin', 'holidayMin', 'totalMin', 'regularPay', 'holidayPay', 'base', 'upsConfirmed', 'upsPending',
-      'upsCountConfirmed', 'upsCountPending', 'accrued', 'tax', 'shiftCount', 'plannedCount', 'plannedMin', 'plannedPay'];
-    var t = { month: month, p1: p1, p2: p2 };
+    var keys = ['regularMin', 'holidayMin', 'totalMin', 'regularPay', 'holidayPay', 'base',
+      'upsConfirmed', 'upsConfirmedRaw', 'upsOverLimit', 'upsPending', 'upsCountConfirmed', 'upsCountPending',
+      'bonusTotal', 'bonusCount', 'accrued', 'tax', 'shiftCount', 'plannedCount', 'plannedMin', 'plannedPay'];
+    var t = { month: month, p1: p1, p2: p2, upsCap: p2.upsCap };
     keys.forEach(function (k) { t[k] = p1[k] + p2[k]; });
-    t.net = t.accrued - t.tax; // налог вычитается один раз
+    t.net = t.accrued - t.tax + t.bonusTotal; // налог вычитается один раз; премии чистыми
     return t;
   }
 
@@ -717,12 +738,12 @@ function curMonth() { return todayISO().slice(0, 7); }
 
 var S = {
   ready: false, loadErr: null, stale: false, cachedAt: null, userName: '',
-  settings: null, periods: {}, log: [], shifts: [], upsells: [], payments: [],
+  settings: null, periods: {}, log: [], shifts: [], upsells: [], payments: [], bonuses: [],
   pending: 0, syncErr: false,
   ui: {
     view: 'home', month: curMonth(), shiftMode: 'list',
     uf: { q: '', month: '', from: '', to: '', cat: '', status: '', sort: 'date-desc' },
-    payScope: 'month', ana: '12', compare: [], exp: { range: 'month', from: '', to: '', sets: { shifts: true, upsells: true, salary: true, payments: true } },
+    payScope: 'month', ana: '12', compare: [], exp: { range: 'month', from: '', to: '', sets: { shifts: true, upsells: true, bonuses: true, salary: true, payments: true } },
     logAll: false
   }
 };
@@ -781,10 +802,11 @@ function periodTitle(month, half) {
 }
 function splitDay() { return (S.settings && S.settings.splitDay) || 15; }
 function upsellHalf() { return 2; } // апселлы — только во второй половине месяца
+function upsellCap() { return (S.settings && S.settings.upsellCap != null) ? (S.settings.upsellCap | 0) : 3893100; }
 function ruleTxt(mode, value) { return mode === 'fixed' ? 'фикс. ' + money(value) : pct(value) + ' от суммы'; }
 function plural(n, a, b, c) { var m10 = n % 10, m100 = n % 100; if (m10 === 1 && m100 !== 11) return a; if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return b; return c; }
 
-function state() { return { settings: S.settings, periods: S.periods, shifts: S.shifts, upsells: S.upsells, payments: S.payments }; }
+function state() { return { settings: S.settings, periods: S.periods, shifts: S.shifts, upsells: S.upsells, payments: S.payments, bonuses: S.bonuses }; }
 var _memo = {};
 function monthCalc(m) { if (!_memo[m]) _memo[m] = E.computeMonth(state(), m); return _memo[m]; }
 function invalidate() { _memo = {}; }
@@ -852,7 +874,7 @@ function writeStateCache(st) {
   try {
     localStorage.setItem(STATE_CACHE_KEY, JSON.stringify({
       url: CONN.url, settings: st.settings, periods: st.periods || {}, shifts: st.shifts || [],
-      upsells: st.upsells || [], payments: st.payments || [], log: (st.log || []).slice(0, 150),
+      upsells: st.upsells || [], payments: st.payments || [], bonuses: st.bonuses || [], log: (st.log || []).slice(0, 150),
       rev: st.rev, meta: st.meta || {}, cachedAt: Date.now()
     }));
   } catch (e) { }
@@ -861,7 +883,7 @@ function clearStateCache() { try { localStorage.removeItem(STATE_CACHE_KEY); } c
 function useCachedState() {
   var c = readStateCache();
   if (!c) return false;
-  S.settings = c.settings; S.periods = c.periods || {}; S.shifts = c.shifts || []; S.upsells = c.upsells || []; S.payments = c.payments || [];
+  S.settings = c.settings; S.periods = c.periods || {}; S.shifts = c.shifts || []; S.upsells = c.upsells || []; S.payments = c.payments || []; S.bonuses = c.bonuses || [];
   S.log = c.log || []; S.rev = c.rev || 0; S.meta = c.meta || {}; S.cachedAt = c.cachedAt || null;
   S.ready = true; S.stale = true; S.loadErr = null;
   invalidate(); render(); setSync();
@@ -952,7 +974,7 @@ function delItem(kind, id) {
   return enqueue({ op: 'del', kind: kind, id: id });
 }
 function applyState(st) {
-  S.settings = st.settings; S.periods = st.periods || {}; S.shifts = st.shifts || []; S.upsells = st.upsells || []; S.payments = st.payments || [];
+  S.settings = st.settings; S.periods = st.periods || {}; S.shifts = st.shifts || []; S.upsells = st.upsells || []; S.payments = st.payments || []; S.bonuses = st.bonuses || [];
   S.log = st.log || []; S.rev = st.rev; S.meta = st.meta || {}; S.ready = true; S.stale = false; S.syncErr = false; S.cachedAt = null; S.loadErr = null; S.lastSync = Date.now();
   writeStateCache(st);
   invalidate(); render(); setSync();
@@ -1172,7 +1194,10 @@ function vHome() {
   var m = S.ui.month, M = monthCalc(m), earned = earnedMonth(m), forecast = remainingShiftForecast(m), now = new Date(), h = now.getHours();
   var ps1 = E.paymentSummary(state(), m, 1), ps2 = E.paymentSummary(state(), m, 2);
   var paidMonth = ps1.received + ps2.received;
-  var toReceive = earned.net - paidMonth;
+  var left1 = Math.max(0, earned.p1.net - ps1.received), left2 = Math.max(0, earned.p2.net - ps2.received);
+  var over1 = Math.max(0, ps1.received - earned.p1.net), over2 = Math.max(0, ps2.received - earned.p2.net);
+  var toReceive = left1 + left2;
+  var overTotal = over1 + over2;
   var greet = h < 6 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер';
   var name = S.settings.displayName || S.userName;
   var today = todayISO();
@@ -1182,33 +1207,40 @@ function vHome() {
   out += '<div class="home-top"><div class="home-greet"><span>' + greet + (name ? ', ' + esc(name) : '') + '</span><span class="muted">' + dDM(today) + ', ' + WD[now.getDay()].toLowerCase() + '</span></div>' +
     '<div class="home-bar">' + monthSwitch() + '<div class="home-actions"><button class="btn sm pri" data-act="shift-new">' + ic('plus') + 'Смена</button><button class="btn sm" data-act="ups-new">' + ic('plus') + 'Апселл</button><button class="btn sm" data-act="pay-new" data-month="' + m + '">' + ic('plus') + 'Выплата</button></div></div></div>';
 
-  // Блок 1. Осталось получить (заработано − выплачено)
+  // Блок 1. Осталось получить (по каждой половине отдельно — переплата одной половины не уменьшает другую)
   var heroNotes = [];
+  if (earned.upsOverLimit > 0) {
+    heroNotes.push('Достигнут лимит апселлов ' + money(earned.upsCap) + ': всего ' + money(earned.upsConfirmedRaw) + ' (сверх лимита ' + money(earned.upsOverLimit) + ')');
+  }
   if (paidMonth > 0) {
-    if (toReceive > 0) heroNotes.push('Всего заработано на руки: ' + money(earned.net));
-    else if (toReceive === 0) heroNotes.push('Месяц выплачен полностью (' + money(earned.net) + ')');
-    else heroNotes.push('Заработано на руки ' + money(earned.net) + ' — выплачено больше на ' + money(Math.abs(toReceive)));
+    if (toReceive > 0 && overTotal > 0) heroNotes.push('Всего заработано на руки: ' + money(earned.net) + ' · переплата по одной из половин (+' + money(overTotal) + ') не уменьшает остаток второй');
+    else if (toReceive > 0) heroNotes.push('Всего заработано на руки: ' + money(earned.net));
+    else if (overTotal > 0) heroNotes.push('Месяц выплачен (заработано ' + money(earned.net) + ', переплата +' + money(overTotal) + ')');
+    else heroNotes.push('Месяц выплачен полностью (' + money(earned.net) + ')');
   }
   if (M.upsCountPending) heroNotes.push(money(M.upsPending) + ' апселлов ожидают подтверждения и пока не входят в сумму');
-  out += '<section class="hero" aria-label="Осталось получить"><div class="hero-k">' + (toReceive < 0 ? 'Переплата / аванс вперёд · ' : 'Осталось получить · ') + mName(m).toLowerCase() + '</div>' +
-    '<div class="hero-v">' + (toReceive < 0 ? '−' : '') + money(Math.abs(toReceive)) + '</div>' +
-    '<div class="hero-sub"><div><span>Зарплата за смены</span><b>' + money(earned.base) + '</b></div><div><span>Апселлы в расчёте</span><b>' + money(earned.upsConfirmed) + '</b></div><div><span>Налог</span><b>' + (earned.tax ? '−' : '') + money(earned.tax) + '</b></div><div><span>Выплачено</span><b>' + money(paidMonth) + '</b></div></div>' +
+  out += '<section class="hero" aria-label="Осталось получить"><div class="hero-k">Осталось получить · ' + mName(m).toLowerCase() + '</div>' +
+    '<div class="hero-v">' + money(toReceive) + '</div>' +
+    '<div class="hero-sub"><div><span>Зарплата за смены</span><b>' + money(earned.base) + '</b></div><div><span>Апселлы в расчёте</span><b>' + money(earned.upsConfirmed) + '</b></div>' +
+    (earned.bonusTotal > 0 ? '<div><span>Премии (чистыми)</span><b>+' + money(earned.bonusTotal) + '</b></div>' : '') +
+    '<div><span>Налог</span><b>' + (earned.tax ? '−' : '') + money(earned.tax) + '</b></div><div><span>Выплачено</span><b>' + money(paidMonth) + '</b></div></div>' +
     (heroNotes.length ? '<div class="hero-note">' + heroNotes.join(' · ') + '</div>' : '') + '</section>';
 
   // Блок 2. Статистика за месяц
+  var upsStatSub = earned.upsOverLimit > 0 ? 'в расчёт ' + money(earned.upsConfirmed) + ' · лимит!' : '';
   out += '<section class="stats" aria-label="Статистика за месяц">' +
     stat('Отработано', hrs(earned.totalMin)) + stat('Смены', String(earned.shiftCount)) +
-    stat('Праздничные часы', hrs(earned.holidayMin)) + stat('Апселлы', money(earned.upsConfirmed)) + '</section>';
+    stat('Праздничные часы', hrs(earned.holidayMin)) + stat('Апселлы (всего)', money(earned.upsConfirmedRaw), upsStatSub, earned.upsOverLimit > 0 ? 'warn' : '') + '</section>';
 
   out += '<section class="forecast"><div><div class="eyebrow">Отдельно от заработанного</div><h3 style="margin-top:4px">Прогноз оставшихся смен</h3><div class="muted small">' + forecast.count + ' ' + plural(forecast.count, 'смена', 'смены', 'смен') + ' · ' + hrs(forecast.minutes) + ' · до налога</div></div><b>' + money(forecast.pay) + '</b></section>';
 
   // Блок 3. Начисления за месяц
-  var totLeft = M.net - paidMonth;
-  var totPaySub = paidMonth > 0 ? '<span class="psub">получено ' + money(paidMonth) + (totLeft > 0 ? ' · ост. ' + money(totLeft) : totLeft < 0 ? ' · переплата ' + money(-totLeft) : ' · полностью') + '</span>' : '';
-  out += '<section class="periods"><div class="sec-h"><h3>Начисления за месяц</h3><div class="inline" style="gap:14px"><a href="#payments" class="small">Выплаты</a><a href="#salary" class="small">Подробный расчёт</a></div></div>' +
+  var totLeft = Math.max(0, M.p1.net - ps1.received) + Math.max(0, M.p2.net - ps2.received);
+  var totPaySub = paidMonth > 0 ? '<span class="psub">получено ' + money(paidMonth) + (totLeft > 0 ? ' · ост. ' + money(totLeft) : ' · выплачено') + '</span>' : '';
+  out += '<section class="periods"><div class="sec-h"><h3>Начисления за месяц</h3><div class="inline" style="gap:12px"><button type="button" class="linkbtn small" data-act="bonus-new" data-month="' + m + '">+ Премия</button><a href="#payments" class="small">Выплаты</a><a href="#salary" class="small">Подробный расчёт</a></div></div>' +
     '<div class="prow prow-head" aria-hidden="true"><span></span><span>Начислено</span><span>Налог</span><span>На руки</span></div>' +
     periodRow(M.p1, ps1) + periodRow(M.p2, ps2) +
-    '<div class="prow prow-total"><div class="pname"><b>Итого за месяц</b></div><div class="pv"><span class="pl">Начислено</span>' + money(M.accrued) + '</div><div class="pv"><span class="pl">Налог</span>' + (M.tax ? '−' : '') + money(M.tax) + '</div><div class="pv net"><span class="pl">На руки</span>' + money(M.net) + totPaySub + '</div></div></section>';
+    '<div class="prow prow-total"><div class="pname"><b>Итого за месяц</b>' + (M.bonusTotal > 0 ? '<span>включая премии +' + money(M.bonusTotal) + ' чистыми</span>' : '') + '</div><div class="pv"><span class="pl">Начислено</span>' + money(M.accrued) + '</div><div class="pv"><span class="pl">Налог</span>' + (M.tax ? '−' : '') + money(M.tax) + '</div><div class="pv net"><span class="pl">На руки</span>' + money(M.net) + totPaySub + '</div></div></section>';
 
   // Динамика (один график с переключателем)
   var months = []; for (var i = 5; i >= 0; i--) months.push(E.addMonths(m, -i));
@@ -1235,13 +1267,21 @@ function vHome() {
     }).join('') + '</div>' : '<div class="muted small empty-line">Запланированных смен нет</div>') + '</section></div>';
   return out + '</div>';
 }
-function stat(k, v) { return '<div class="stat"><div class="stat-k">' + k + '</div><div class="stat-v">' + v + '</div></div>'; }
+function stat(k, v, sub, cls) { return '<div class="stat"><div class="stat-k">' + k + '</div><div class="stat-v">' + v + '</div>' + (sub ? '<div class="stat-s' + (cls ? ' ' + cls : '') + '">' + sub + '</div>' : '') + '</div>'; }
 function periodRow(p, ps) {
   ps = ps || E.paymentSummary(state(), p.month, p.half);
-  var cap = p.includesUpsells ? 'часы, праздничные' + (p.upsConfirmed ? ' и апселлы ' + money(p.upsConfirmed) : ' и апселлы') : 'часы и праздничные, без апселлов';
+  var capParts = ['часы и праздничные'];
+  if (p.includesUpsells) {
+    if (p.upsOverLimit > 0) capParts.push('апселлы ' + money(p.upsConfirmed) + ' (лимит, всего ' + money(p.upsConfirmedRaw) + ')');
+    else capParts.push(p.upsConfirmed ? 'апселлы ' + money(p.upsConfirmed) : 'апселлы');
+  } else {
+    capParts.push('без апселлов');
+  }
+  if (p.bonusTotal > 0) capParts.push('премии +' + money(p.bonusTotal));
+  var cap = capParts.join(', ');
   var showPill = p.net > 0 || ps.received > 0;
   var pst = PAYST[ps.status];
-  var paySub = ps.received > 0 ? '<span class="psub">' + (ps.diff === 0 ? 'выплачено' : ps.diff < 0 ? 'получено ' + money(ps.received) + ' · ост. ' + money(-ps.diff) : 'получено ' + money(ps.received) + ' · переплата ' + money(ps.diff)) + '</span>' : '';
+  var paySub = ps.received > 0 ? '<span class="psub">' + (ps.diff === 0 ? 'выплачено' : ps.diff < 0 ? 'получено ' + money(ps.received) + ' · ост. ' + money(-ps.diff) : 'получено ' + money(ps.received) + ' · переплата +' + money(ps.diff)) + '</span>' : '';
   return '<div class="prow"><div class="pname"><span class="pmark p' + p.half + '"></span><div><b>' + periodTitle(p.month, p.half) + (p.closed ? ' ' + ic('lock').replace('<svg', '<svg class="plock"') : '') + (showPill ? ' <span class="pill ' + pst.c + '">' + pst.l + '</span>' : '') + '</b><span>' + cap + '</span></div></div>' +
     '<div class="pv"><span class="pl">Начислено</span>' + money(p.accrued) + '</div><div class="pv"><span class="pl">Налог ' + pct(p.taxRate) + '</span>' + (p.tax ? '−' : '') + money(p.tax) + '</div><div class="pv net"><span class="pl">На руки</span>' + money(p.net) + paySub + '</div></div>';
 }
@@ -1408,13 +1448,19 @@ function vUpsells() {
   var salaryMonth = f.month || curMonth();
   var secondPay = S.upsells.filter(function (u) { return (u.payMonth || E.monthOf(u.date)) === salaryMonth && (u.status === 'confirmed' || u.status === 'accrued'); });
   var secondPayTotal = secondPay.reduce(function (sum, u) { return sum + (u.reward | 0); }, 0);
+  var cap = upsellCap();
+  var secondPayCounted = (cap > 0 && secondPayTotal > cap) ? cap : secondPayTotal;
+  var secondPayOver = Math.max(0, secondPayTotal - secondPayCounted);
   var conf = 0, pend = 0, amt = 0, nPend = 0;
   list.forEach(function (u) { if (u.status === 'confirmed' || u.status === 'accrued') conf += u.reward | 0; if (u.status === 'pending') { pend += u.reward | 0; nPend++; } if (u.status !== 'cancelled') amt += u.amount | 0; });
   var filtered = f.q || f.month || f.from || f.to || f.cat || f.status;
   var out = '<div class="head"><div class="head-l"><div class="eyebrow">Апселлы</div><h1>Журнал апселлов</h1></div><div class="head-r"><button class="btn pri" data-act="ups-new">' + ic('plus') + 'Добавить апселл</button></div></div>';
-  out += '<div class="grid g4">' + tile(filtered ? 'Найдено' : 'Всего записей', String(list.length), filtered ? 'с учётом фильтров' : 'за всё время') + tile('Подтверждённое вознаграждение', money(conf), 'статусы «подтверждён» и «начислен»', 'hero') +
+  out += '<div class="grid g4">' + tile(filtered ? 'Найдено' : 'Всего записей', String(list.length), filtered ? 'с учётом фильтров' : 'за всё время') + tile('Подтверждённое вознаграждение', money(conf), 'полная сумма (без учёта лимита)', 'hero') +
     tile('Ожидают подтверждения', money(pend), nPend + ' ' + plural(nPend, 'запись', 'записи', 'записей') + ' · не входят в зарплату') + tile('Сумма апселлов', money(amt), 'без отменённых') + '</div>';
-  out += '<div class="card"><div class="note info" style="justify-content:space-between;align-items:center;margin-bottom:14px"><span>Во вторую выплату за ' + mName(salaryMonth).toLowerCase() + ' войдёт ' + secondPay.length + ' ' + plural(secondPay.length, 'подтверждённый апселл', 'подтверждённых апселла', 'подтверждённых апселлов') + '</span><b>' + money(secondPayTotal) + '</b></div><div class="seg ups-quick" aria-label="Быстрый фильтр апселлов">' +
+  var capNote = secondPayOver > 0
+    ? '<div class="note warn" style="justify-content:space-between;align-items:center;margin-bottom:14px"><span><b>Превышен лимит апселлов (' + money(cap) + ') за ' + mName(salaryMonth).toLowerCase() + ':</b> всего подтверждено ' + money(secondPayTotal) + ', в зарплату войдёт ' + money(secondPayCounted) + ' (сверх лимита ' + money(secondPayOver) + ')</span><b>' + money(secondPayTotal) + '</b></div>'
+    : '<div class="note info" style="justify-content:space-between;align-items:center;margin-bottom:14px"><span>Во вторую выплату за ' + mName(salaryMonth).toLowerCase() + ' войдёт ' + secondPay.length + ' ' + plural(secondPay.length, 'подтверждённый апселл', 'подтверждённых апселла', 'подтверждённых апселлов') + (cap > 0 ? ' · до лимита ' + money(cap) + ' осталось ' + money(cap - secondPayTotal) : '') + '</span><b>' + money(secondPayTotal) + '</b></div>';
+  out += '<div class="card">' + capNote + '<div class="seg ups-quick" aria-label="Быстрый фильтр апселлов">' +
     [['', 'Все'], ['pending', 'Ждут подтверждения · ' + allPending], ['earned', 'Уже в зарплате · ' + allEarned]].map(function (o) { return '<button type="button" class="' + (f.status === o[0] ? 'on' : '') + '" data-act="ups-quick-status" data-status="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div><div class="toolbar" style="margin-bottom:14px"><div class="search">' + ic('search') + '<input class="inp" id="uf-q" placeholder="Номер бронирования" value="' + esc(f.q) + '" data-uf="q" autocomplete="off"></div>' +
     '<input class="inp sm" type="month" id="uf-month" value="' + (f.month || '') + '" data-uf="month" aria-label="Месяц оформления" title="Месяц оформления">' +
     '<input class="inp sm" type="date" id="uf-from" value="' + f.from + '" data-uf="from" aria-label="Дата с" title="Дата с">' +
@@ -1440,20 +1486,32 @@ function upsRow(u) {
 /* ===== Расчёт зарплаты ===== */
 function vSalary() {
   var m = S.ui.month, M = monthCalc(m);
-  var out = '<div class="head"><div class="head-l"><div class="eyebrow">Расчёт зарплаты</div><h1>' + mName(m) + '</h1></div><div class="head-r">' + monthSwitch() + '</div></div>';
+  var out = '<div class="head"><div class="head-l"><div class="eyebrow">Расчёт зарплаты</div><h1>' + mName(m) + '</h1></div><div class="head-r">' + monthSwitch() + '<button class="btn pri" data-act="bonus-new" data-month="' + m + '">' + ic('plus') + 'Премия</button></div></div>';
   out += '<div class="grid g2">' + periodDetail(M.p1) + periodDetail(M.p2) + '</div>';
+  var sumRows = [['Обычные часы', 'regularMin', 'h'], ['Праздничные часы', 'holidayMin', 'h'], ['Обычная оплата', 'regularPay'], ['Праздничная оплата', 'holidayPay'], ['Базовая зарплата', 'base']];
+  if (M.upsOverLimit > 0) sumRows.push(['Апселлы (полная сумма)', 'upsConfirmedRaw']);
+  sumRows.push(['Апселлы (в расчёте)', 'upsConfirmed'], ['Начислено (до налога)', 'accrued'], ['Налог', 'tax']);
+  if (M.bonusTotal > 0) sumRows.push(['Премии (чистыми)', 'bonusTotal']);
   out += '<div class="card"><div class="card-h"><div><div class="eyebrow">Общий итог за месяц</div><h2 style="margin-top:4px">' + mName(m) + '</h2></div>' +
     (M.p1.closed && M.p2.closed ? '<span class="lock">' + ic('lock') + 'месяц закрыт</span>' : '<button class="btn sm" data-act="close-month">' + ic('lock') + 'Закрыть месяц</button>') + '</div>' +
     '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Показатель</th><th class="n">' + periodTitle(m, 1) + '</th><th class="n">' + periodTitle(m, 2) + '</th><th class="n">Итого</th></tr></thead><tbody>' +
-    [['Обычные часы', 'regularMin', 'h'], ['Праздничные часы', 'holidayMin', 'h'], ['Обычная оплата', 'regularPay'], ['Праздничная оплата', 'holidayPay'], ['Базовая зарплата', 'base'], ['Подтверждённые апселлы', 'upsConfirmed'], ['Начислено', 'accrued'], ['Налог', 'tax']].map(function (r) {
+    sumRows.map(function (r) {
       var f = r[2] === 'h' ? hrs : money;
       return '<tr><td>' + r[0] + '</td><td class="n">' + f(M.p1[r[1]]) + '</td><td class="n">' + f(M.p2[r[1]]) + '</td><td class="n">' + f(M[r[1]]) + '</td></tr>';
     }).join('') + '</tbody><tfoot><tr><td>На руки</td><td class="n">' + money(M.p1.net) + '</td><td class="n">' + money(M.p2.net) + '</td><td class="n">' + money(M.net) + '</td></tr></tfoot></table></div>' +
-    '<p class="muted small" style="margin:12px 0 0">Учитываются только смены со статусом «Отработана»' + (M.plannedCount ? '; ещё ' + M.plannedCount + ' ' + plural(M.plannedCount, 'смена', 'смены', 'смен') + ' в графике не входят в расчёт' : '') + '. Все подтверждённые апселлы месяца входят во вторую половину. Начислено за месяц = Начислено 1 + Начислено 2. Налог за месяц = Налог 1 + Налог 2. На руки = Начислено − Налог; налог вычитается один раз.' + (M.upsPending ? ' Ожидающие подтверждения апселлы (' + money(M.upsPending) + ') не входят в расчёт.' : '') + '</p></div>';
+    '<p class="muted small" style="margin:12px 0 0">Учитываются только смены со статусом «Отработана»' + (M.plannedCount ? '; ещё ' + M.plannedCount + ' ' + plural(M.plannedCount, 'смена', 'смены', 'смен') + ' в графике не входят в расчёт' : '') + '. Все подтверждённые апселлы месяца входят во вторую половину' + (M.upsCap > 0 ? ' (не более лимита ' + money(M.upsCap) + ' до налога)' : '') + '. Премии добавляются чистыми после налога.' + (M.upsPending ? ' Ожидающие подтверждения апселлы (' + money(M.upsPending) + ') не входят в расчёт.' : '') + '</p></div>';
   return out;
 }
 function periodDetail(p) {
   var m = p.month, key = p.key, pi = S.periods[key] || {};
+  var upsBlock = !p.includesUpsells
+    ? '<dt class="muted">Апселлы</dt><dd class="muted">не учитываются</dd>'
+    : (p.upsOverLimit > 0
+      ? '<dt>Апселлы всего <span class="muted small">' + p.upsCountConfirmed + ' шт.</span></dt><dd>' + money(p.upsConfirmedRaw) + '</dd>' +
+        '<dt>В расчёте <span class="pill warn plain">лимит ' + money(p.upsCap) + '</span></dt><dd><b>' + money(p.upsConfirmed) + '</b></dd>' +
+        '<dt class="muted">Ожидают подтверждения <span class="small">' + p.upsCountPending + ' шт., не в сумме</span></dt><dd class="muted">' + money(p.upsPending) + '</dd>'
+      : '<dt>Подтверждённые апселлы <span class="muted small">' + p.upsCountConfirmed + ' шт.</span></dt><dd>' + money(p.upsConfirmed) + '</dd>' +
+        '<dt class="muted">Ожидают подтверждения <span class="small">' + p.upsCountPending + ' шт., не в сумме</span></dt><dd class="muted">' + money(p.upsPending) + '</dd>');
   var dl = '<dl class="kv">' +
     '<dt>Расчётный период</dt><dd>' + dShort(p.from) + ' – ' + dShort(p.to) + '</dd>' +
     '<dt>Обычные часы</dt><dd>' + hrs(p.regularMin) + '</dd><dt>Праздничные часы</dt><dd>' + hrs(p.holidayMin) + '</dd><div class="sep"></div>' +
@@ -1462,13 +1520,24 @@ function periodDetail(p) {
         (r.holidayMin ? '<dt>Праздничная оплата <span class="muted small">' + hrs(r.holidayMin) + ' × ' + money(r.rate) + ' ' + coefTxt(r.coef) + '</span></dt><dd>' + money(r.holidayPay) + '</dd>' : '');
     }).join('') +
     (p.rateLines.length ? '' : '<dt>Обычная оплата</dt><dd>' + money(0) + '</dd><dt>Праздничная оплата</dt><dd>' + money(0) + '</dd>') +
-    '<dt><b>Базовая зарплата</b></dt><dd><b>' + money(p.base) + '</b></dd>' +
-    (p.includesUpsells ? '<dt>Подтверждённые апселлы <span class="muted small">' + p.upsCountConfirmed + ' шт.</span></dt><dd>' + money(p.upsConfirmed) + '</dd><dt class="muted">Ожидают подтверждения <span class="small">' + p.upsCountPending + ' шт., не в сумме</span></dt><dd class="muted">' + money(p.upsPending) + '</dd>' : '<dt class="muted">Апселлы</dt><dd class="muted">не учитываются</dd>') +
+    '<dt><b>Базовая зарплата</b></dt><dd><b>' + money(p.base) + '</b></dd>' + upsBlock +
     '<div class="sep"></div><dt><b>Начислено до налога</b></dt><dd class="big">' + money(p.accrued) + '</dd>' +
     '<dt>Ставка налога</dt><dd>' + pct(p.taxRate) + ' <span class="muted small">' + ({ closed: 'зафиксирована', override: 'для периода', history: 'по истории' }[p.taxSource]) + '</span></dt>' +
     '<dt>Налог' + (p.taxManual ? ' <span class="pill warn plain">вручную</span>' : '') + '</dt><dd>−' + money(p.tax) + '</dd>' +
-    (p.taxManual ? '<dt class="muted small">Расчётный налог</dt><dd class="muted small">' + money(p.taxCalc) + '</dd>' : '') + '</dl>';
-  var formula = p.includesUpsells ? 'База 2 = обычные часы × ставка + праздничные часы × ставка × коэф.; Начислено 2 = База 2 + подтверждённые апселлы' : 'База 1 = обычные часы × ставка + праздничные часы × ставка × коэф.; апселлы в этом периоде не учитываются';
+    (p.taxManual ? '<dt class="muted small">Расчётный налог</dt><dd class="muted small">' + money(p.taxCalc) + '</dd>' : '') +
+    (p.bonusTotal > 0 ? '<dt>Премии (чистыми, без налога)</dt><dd>+' + money(p.bonusTotal) + '</dd>' : '') + '</dl>';
+  var upsOverNote = p.upsOverLimit > 0
+    ? '<div class="note warn">' + ic('info') + '<div>Превышен лимит апселлов (' + money(p.upsCap) + '): сверх лимита ' + money(p.upsOverLimit) + ' зафиксированы в журнале, но не вошли в зарплату.</div></div>'
+    : '';
+  var bonusesList = p.bonuses.slice().sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
+  var bonusBox = '<div class="bonus-box"><div class="spread"><span class="small" style="font-weight:600">Доп. премии (чистыми)</span>' +
+    (p.closed ? '' : '<button type="button" class="btn sm" data-act="bonus-new" data-month="' + m + '" data-half="' + p.half + '">' + ic('plus') + 'Премия</button>') + '</div>' +
+    (bonusesList.length ? '<div>' + bonusesList.map(function (b) {
+      return '<div class="bonus-row"><div><div class="bt">' + esc(b.title) + '</div>' + (b.comment ? '<div class="bd">' + esc(b.comment) + '</div>' : '') + '</div>' +
+        '<div class="ba">+' + money(b.amount) + '</div>' +
+        (p.closed ? '<span class="icon-btn" title="Период закрыт">' + ic('lock') + '</span>' : '<div class="acts"><button class="icon-btn" data-act="bonus-edit" data-id="' + b.id + '" aria-label="Изменить">' + ic('edit') + '</button><button class="icon-btn danger" data-act="bonus-del" data-id="' + b.id + '" aria-label="Удалить">' + ic('trash') + '</button></div>') + '</div>';
+    }).join('') + '</div>' : '<div class="muted small">Дополнительных премий в этом периоде нет.</div>') + '</div>';
+  var formula = p.includesUpsells ? 'База 2 = обычные часы × ставка + праздничные часы × ставка × коэф.; Начислено 2 = База 2 + апселлы (с учётом лимита); На руки = Начислено − Налог + Премии' : 'База 1 = обычные часы × ставка + праздничные часы × ставка × коэф.; На руки = Начислено − Налог + Премии';
   var taxForm = p.closed ? '' : '<details><summary class="small" style="cursor:pointer;color:var(--accent);font-weight:600">Корректировка налога</summary><div class="form" style="margin-top:12px">' +
     '<div class="field"><label for="tr-' + key + '">Ставка для этого периода, %</label><input class="inp sm" id="tr-' + key + '" inputmode="decimal" placeholder="' + pct(taxAt(p.to)).replace('%', '') + ' по истории" value="' + (pi.taxRateOverride != null ? String(pi.taxRateOverride).replace('.', ',') : '') + '"></div>' +
     '<div class="field"><label for="tm-' + key + '">Фактический налог, ' + curSym() + '</label><input class="inp sm" id="tm-' + key + '" inputmode="decimal" placeholder="' + moneyInput(p.taxCalc) + ' расчётный" value="' + (pi.taxManual != null ? moneyInput(pi.taxManual) : '') + '"></div>' +
@@ -1476,8 +1545,8 @@ function periodDetail(p) {
     '<div class="hint full">Пустое поле — значение берётся автоматически. Фактический налог заменяет расчётный, например если в расчётном листке сумма отличается на копейки.</div></div></details>';
   return '<div class="card half"><div class="half-h"><div><div class="eyebrow">' + (p.half === 1 ? 'Первая половина' : 'Вторая половина') + '</div><h2 style="margin-top:4px">' + periodTitle(m, p.half) + '</h2></div>' +
     (p.closed ? '<button class="btn sm" data-act="period-open" data-key="' + key + '">' + ic('unlock') + 'Открыть</button>' : '<button class="btn sm" data-act="period-close" data-key="' + key + '">' + ic('lock') + 'Закрыть период</button>') + '</div>' +
-    (p.closed ? '<div class="note info">' + ic('lock') + '<div>Период закрыт: смены и апселлы заблокированы, ставка налога зафиксирована. Изменения ставок не пересчитают его без вашего подтверждения.</div></div>' : '') +
-    dl + '<div class="net-row"><span>На руки</span><span class="v">' + money(p.net) + '</span></div><div class="hint">' + formula + '</div>' + taxForm + '</div>';
+    (p.closed ? '<div class="note info">' + ic('lock') + '<div>Период закрыт: смены, апселлы и премии заблокированы, ставка налога зафиксирована. Изменения ставок не пересчитают его без вашего подтверждения.</div></div>' : '') +
+    upsOverNote + dl + bonusBox + '<div class="net-row"><span>На руки</span><span class="v">' + money(p.net) + '</span></div><div class="hint">' + formula + '</div>' + taxForm + '</div>';
 }
 
 /* ===== Выплаты ===== */
@@ -1594,12 +1663,12 @@ function vExport() {
     (x.range === 'month' ? '<div>' + monthSwitch() + '</div>' : '') +
     (x.range === 'year' ? '<div class="inline">' + dataYears().map(function (y) { return '<button class="chip' + ((S.ui.month.slice(0, 4) === y) ? ' on' : '') + '" data-act="exp-year" data-v="' + y + '">' + y + '</button>'; }).join('') + '</div>' : '') +
     (x.range === 'custom' ? '<div class="inline"><div class="field"><label for="exp-from">С месяца</label><input class="inp sm" type="month" id="exp-from" value="' + (x.from || E.addMonths(curMonth(), -2)) + '" data-exp="from"></div><div class="field"><label for="exp-to">По месяц</label><input class="inp sm" type="month" id="exp-to" value="' + (x.to || curMonth()) + '" data-exp="to"></div></div>' : '') +
-    '<div class="chips">' + [['shifts', 'Рабочие смены'], ['upsells', 'Апселлы'], ['salary', 'Расчёт зарплаты'], ['payments', 'История выплат']].map(function (o) { return '<button class="chip' + (x.sets[o[0]] ? ' on' : '') + '" data-act="exp-set" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+    '<div class="chips">' + [['shifts', 'Рабочие смены'], ['upsells', 'Апселлы'], ['bonuses', 'Премии'], ['salary', 'Расчёт зарплаты'], ['payments', 'История выплат']].map(function (o) { return '<button class="chip' + (x.sets[o[0]] ? ' on' : '') + '" data-act="exp-set" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
     '<div class="muted small">Выбранный период: ' + esc(expRangeTxt()) + '</div>' +
     '<div class="inline"><button class="btn pri" data-act="exp-xlsx">' + ic('file') + 'Excel (.xlsx)</button><button class="btn" data-act="exp-pdf">' + ic('file') + 'PDF-отчёт</button></div>' +
     '<div class="hint">В Excel каждая таблица — на своём листе; апселлы выгружаются с номерами бронирований, правилом и суммой вознаграждения по каждой записи.</div>' +
     '<div class="sep" style="height:1px;background:var(--line)"></div><div><h3>CSV</h3><div class="muted small">Один файл на таблицу, разделитель «;», открывается в Excel и Numbers</div></div>' +
-    '<div class="inline">' + [['shifts', 'Смены'], ['upsells', 'Апселлы'], ['salary', 'Расчёт'], ['payments', 'Выплаты']].map(function (o) { return '<button class="btn sm" data-act="exp-csv" data-v="' + o[0] + '">' + ic('download') + o[1] + '.csv</button>'; }).join('') + '</div></div>';
+    '<div class="inline">' + [['shifts', 'Смены'], ['upsells', 'Апселлы'], ['bonuses', 'Премии'], ['salary', 'Расчёт'], ['payments', 'Выплаты']].map(function (o) { return '<button class="btn sm" data-act="exp-csv" data-v="' + o[0] + '">' + ic('download') + o[1] + '.csv</button>'; }).join('') + '</div></div>';
   var bi = S.backup || {};
   out += '<div class="card stack"><div><h3>Резервные копии в Google Диске</h3><div class="muted small">Копия всей таблицы и файл JSON сохраняются в папку «Мой заработок — резервные копии».</div></div>' +
     '<div class="spread"><div class="cell"><span class="t">Ежедневная копия в 03:00</span><span class="d">хранятся последние 30 копий' + (S.settings.lastBackupAt ? ' · последняя: ' + dShort(E.toISO(new Date(S.settings.lastBackupAt))) + ' ' + E.pad(new Date(S.settings.lastBackupAt).getHours()) + ':' + E.pad(new Date(S.settings.lastBackupAt).getMinutes()) : ' · копий ещё не было') + '</span></div>' +
@@ -1608,7 +1677,7 @@ function vExport() {
     (bi.last ? '<div class="note good">' + ic('shield') + '<div>Копия создана: <a href="' + esc(bi.last.url) + '" target="_blank" rel="noopener">' + esc(bi.last.name) + '</a></div></div>' : '') + '</div>';
   out += '<div class="card stack"><div><h3>Выгрузка и восстановление</h3><div class="muted small">Файл JSON со всеми данными: сменами, апселлами, выплатами, настройками, историей ставок, закрытыми периодами и журналом изменений.</div></div>' +
     '<div class="inline"><button class="btn" data-act="backup">' + ic('download') + 'Выгрузить все данные</button><label class="btn" for="restore-file">' + ic('upload') + 'Восстановить из файла</label><input type="file" id="restore-file" accept="application/json,.json" hidden></div>' +
-    '<div class="muted small">В таблице сейчас: ' + S.shifts.length + ' ' + plural(S.shifts.length, 'смена', 'смены', 'смен') + ', ' + S.upsells.length + ' ' + plural(S.upsells.length, 'апселл', 'апселла', 'апселлов') + ', ' + S.payments.length + ' ' + plural(S.payments.length, 'выплата', 'выплаты', 'выплат') + '. Перед восстановлением автоматически создаётся страховочная копия таблицы.</div></div>';
+    '<div class="muted small">В таблице сейчас: ' + S.shifts.length + ' ' + plural(S.shifts.length, 'смена', 'смены', 'смен') + ', ' + S.upsells.length + ' ' + plural(S.upsells.length, 'апселл', 'апселла', 'апселлов') + ', ' + S.bonuses.length + ' ' + plural(S.bonuses.length, 'премия', 'премии', 'премий') + ', ' + S.payments.length + ' ' + plural(S.payments.length, 'выплата', 'выплаты', 'выплат') + '. Перед восстановлением автоматически создаётся страховочная копия таблицы.</div></div>';
   return out;
 }
 function expMonths() {
@@ -1618,7 +1687,7 @@ function expMonths() {
   var from, to;
   if (x.range === 'custom') { from = x.from || E.addMonths(curMonth(), -2); to = x.to || curMonth(); if (from > to) { var t = from; from = to; to = t; } }
   else {
-    var all = S.shifts.map(function (s) { return s.date.slice(0, 7); }).concat(S.upsells.map(function (u) { return u.payMonth || u.date.slice(0, 7); }), S.payments.map(function (p) { return p.month; }));
+    var all = S.shifts.map(function (s) { return s.date.slice(0, 7); }).concat(S.upsells.map(function (u) { return u.payMonth || u.date.slice(0, 7); }), S.payments.map(function (p) { return p.month; }), S.bonuses.map(function (b) { return b.month; }));
     if (!all.length) return [curMonth()];
     all.sort(); from = all[0]; to = all[all.length - 1];
   }
@@ -1648,10 +1717,10 @@ function vConfig() {
     '<div class="field"><label for="cf-name">Имя в приветствии</label><input class="inp" id="cf-name" maxlength="40" value="' + esc(st.displayName || '') + '"></div>' +
     '<div class="field"><label for="cf-cur">Валюта</label><select class="inp" id="cf-cur">' + CURRENCIES.map(function (c) { return '<option value="' + c[0] + '"' + (st.currency === c[0] ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select></div>' +
     '</div><div><button class="btn sm pri" data-act="cf-profile">Сохранить</button></div><div class="hint">Валюта меняет только отображение — суммы не конвертируются.</div></div>' +
-    '<div class="card stack"><h3>Расчётные периоды</h3><div class="form">' +
+    '<div class="card stack"><h3>Расчётные периоды и лимит</h3><div class="form">' +
     '<div class="field"><label for="cf-split">Последний день первой половины</label><select class="inp" id="cf-split">' + [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map(function (d) { return '<option' + (d === splitDay() ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select></div>' +
-    '<div class="field"><div class="lab">Апселлы</div><div class="hint" style="padding-top:12px">все апселлы месяца — во второй половине</div></div>' +
-    '</div><div><button class="btn sm pri" data-act="cf-periods">Сохранить</button></div><div class="hint">По умолчанию: 1–15 число и 16-е — конец месяца, апселлы — во второй половине.</div></div></div>';
+    '<div class="field"><label for="cf-cap">Лимит апселлов в месяц (до налога), ' + curSym() + '</label><input class="inp" inputmode="decimal" id="cf-cap" value="' + (upsellCap() > 0 ? moneyInput(upsellCap()) : '') + '" placeholder="без лимита"></div>' +
+    '</div><div><button class="btn sm pri" data-act="cf-periods">Сохранить</button></div><div class="hint">По умолчанию: периоды 1–15 и 16–конец месяца, все апселлы во второй половине. Оставьте лимит пустым или 0, чтобы отключить ограничение.</div></div></div>';
 
   out += '<div class="card"><div class="card-h"><div><h3>Категории апселлов и правила начисления</h3><div class="muted small">Новые апселлы используют текущее правило; у старых сохраняется правило на момент добавления</div></div><button class="btn sm pri" data-act="cat-new">' + ic('plus') + 'Категория</button></div>' +
     (cats.length ? '<div>' + cats.map(function (c) {
@@ -1750,6 +1819,9 @@ var ACTIONS = {
   'pay-new': function (el) { openPayment(null, el.getAttribute('data-month'), el.getAttribute('data-half')); },
   'pay-edit': function (el, id) { openPayment(S.payments.filter(function (p) { return p.id === id; })[0]); },
   'pay-del': function (el, id) { deletePayment(id); },
+  'bonus-new': function (el) { openBonus(null, el.getAttribute('data-month'), el.getAttribute('data-half')); },
+  'bonus-edit': function (el, id) { openBonus(S.bonuses.filter(function (b) { return b.id === id; })[0]); },
+  'bonus-del': function (el, id) { deleteBonus(id); },
   ana: function (el) { S.ui.ana = el.getAttribute('data-v'); render(); },
   cmp: function (el) {
     var m = el.getAttribute('data-m'), months = anaMonths();
@@ -1775,7 +1847,12 @@ var ACTIONS = {
     var name = $('#cf-name').value.trim(), cur = $('#cf-cur').value;
     saveSettings({ displayName: name, currency: cur }); logAction('Профиль: имя «' + (name || '—') + '», валюта ' + cur); toast('Сохранено');
   },
-  'cf-periods': function () { savePeriodSettings(+$('#cf-split').value, 2); },
+  'cf-periods': function () {
+    var raw = $('#cf-cap').value.trim();
+    var cap = raw === '' ? 0 : parseMoney(raw);
+    if (raw !== '' && cap == null) return toast('Укажите лимит апселлов числом, например 38931', 'err');
+    savePeriodSettings(+$('#cf-split').value, 2, cap);
+  },
   'cat-new': function () { openCategory(null); },
   'cat-edit': function (el, id) { openCategory(catById(id)); },
   'cat-del': function (el, id) { deleteCategory(id); },
@@ -1831,7 +1908,7 @@ function finishWelcome() {
   if (err) { $('#w-err').textContent = err; return; }
   var y = new Date().getFullYear(), now = Date.now();
   var st = {
-    version: 1, displayName: $('#w-name').value.trim(), currency: $('#w-cur').value, splitDay: 15, upsellHalf: 2,
+    version: 1, displayName: $('#w-name').value.trim(), currency: $('#w-cur').value, splitDay: 15, upsellHalf: 2, upsellCap: 3893100,
     hourlyRates: [{ id: uid(), value: rate, from: START_OF_RECORDS, createdAt: now }],
     holidayCoefs: [{ id: uid(), value: coef, from: START_OF_RECORDS, createdAt: now }],
     taxRates: [{ id: uid(), value: tax, from: START_OF_RECORDS, createdAt: now }],
@@ -2123,21 +2200,64 @@ function deletePayment(id) {
   });
 }
 
+/* ===== Премии (чистыми, после налога) ===== */
+function openBonus(b, month, half) {
+  var isNew = !b;
+  if (!isNew && isClosed(b.month, +b.half)) return toast('Период закрыт — откройте его, чтобы изменить премию');
+  var m0 = month || S.ui.month;
+  var h0 = half ? +half : ((m0 === curMonth() && +todayISO().slice(8) > splitDay()) ? 2 : 1);
+  b = b || { month: m0, half: h0, title: '', amount: null, comment: '' };
+  var html = mHead(isNew ? 'Новая премия' : 'Изменить премию') + '<form class="modal-b" novalidate><div class="form">' +
+    '<div class="field full"><label for="b-title">Название</label><input class="inp" id="b-title" maxlength="80" value="' + esc(b.title) + '" placeholder="например, KPI, премия за качество" autofocus></div>' +
+    '<div class="field half-w"><label for="b-month">Расчётный месяц</label><input class="inp" type="month" id="b-month" value="' + b.month + '"></div>' +
+    '<div class="field half-w"><label for="b-amt">Сумма (чистыми), ' + curSym() + '</label><input class="inp" inputmode="decimal" id="b-amt" value="' + moneyInput(b.amount) + '" placeholder="0"></div>' +
+    '<div class="field full"><span class="lab">Период начисления</span><div class="seg" id="b-half"><button type="button" data-h="1" class="' + (+b.half === 1 ? 'on' : '') + '">Первая половина</button><button type="button" data-h="2" class="' + (+b.half === 2 ? 'on' : '') + '">Вторая половина</button></div></div>' +
+    '<div class="full note info">' + ic('info') + '<div>Премия добавляется чистыми к сумме «На руки», не облагается налогом и не входит в лимит апселлов.</div></div>' +
+    '<div class="field full"><label for="b-com">Комментарий</label><input class="inp" id="b-com" maxlength="200" value="' + esc(b.comment || '') + '" placeholder="необязательно"></div>' +
+    '</div><div class="ferr" id="b-err"></div></form><div class="modal-f"><button class="btn" data-close type="button">Отмена</button><button class="btn pri" id="b-save" type="button">' + (isNew ? 'Добавить' : 'Сохранить') + '</button></div>';
+  openModal(html, { narrow: true, onMount: function (ov) {
+    var half = +b.half;
+    $$('#b-half button', ov).forEach(function (btn) { btn.onclick = function () { half = +btn.getAttribute('data-h'); $$('#b-half button', ov).forEach(function (x) { x.classList.toggle('on', x === btn); }); }; });
+    $('#b-save', ov).onclick = function () {
+      var err = $('#b-err', ov), title = $('#b-title', ov).value.trim(), m = $('#b-month', ov).value, amt = parseMoney($('#b-amt', ov).value);
+      if (!title) return (err.textContent = 'Укажите название премии');
+      if (!m) return (err.textContent = 'Укажите расчётный месяц');
+      if (!amt) return (err.textContent = 'Укажите сумму больше нуля');
+      if (isClosed(m, half)) return (err.textContent = 'Период ' + periodTitle(m, half) + ' закрыт. Откройте его, чтобы добавить премию.');
+      var now = Date.now(), id = b.id || uid();
+      putItem('bonuses', id, { month: m, half: half, title: title, amount: amt, comment: $('#b-com', ov).value.trim(), createdAt: b.createdAt || now, updatedAt: now });
+      logAction((isNew ? 'Добавлена премия «' : 'Изменена премия «') + title + '» ' + money(amt) + ' за ' + periodTitle(m, half) + ' ' + m.slice(0, 4));
+      closeModal(ov); toast(isNew ? 'Премия добавлена' : 'Премия сохранена');
+    };
+  } });
+}
+function deleteBonus(id) {
+  var b = S.bonuses.filter(function (x) { return x.id === id; })[0]; if (!b) return;
+  if (isClosed(b.month, +b.half)) return toast('Период закрыт — откройте его, чтобы удалить премию');
+  ask({ title: 'Удалить премию?', text: '«' + esc(b.title) + '» · ' + money(b.amount) + ' за ' + periodTitle(b.month, +b.half) + '. Расчёт зарплаты пересчитается.', ok: 'Удалить', danger: true }).then(function (k) {
+    if (!k) return; delItem('bonuses', id); logAction('Удалена премия «' + b.title + '» (' + money(b.amount) + ')'); toast('Премия удалена');
+  });
+}
+
 /* ===== Периоды и налог ===== */
 function closePeriods(keys) {
   if (!keys.length) return;
   var parts = keys.map(function (k) { var a = k.split('-'), m = a[0] + '-' + a[1], p = E.computePeriod(state(), m, +a[2]); return { k: k, p: p }; });
   ask({ title: keys.length > 1 ? 'Закрыть месяц?' : 'Закрыть период?', ok: 'Закрыть',
     text: parts.map(function (x) { return '<b>' + keyTitle(x.k) + '</b>: на руки ' + money(x.p.net) + ', налог ' + pct(x.p.taxRate) + '.'; }).join('<br>') +
-      '<p class="muted small">Смены и апселлы периода будут заблокированы, ставка налога зафиксируется. Будущие изменения ставок не пересчитают период без вашего подтверждения. Открыть период можно в любой момент.</p>' }).then(function (k) {
+      '<p class="muted small">Смены, апселлы и премии периода будут заблокированы, ставка налога' + (parts.some(function (x) { return x.p.includesUpsells; }) ? ' и лимит апселлов' : '') + ' зафиксируются. Будущие изменения ставок не пересчитают период без вашего подтверждения. Открыть период можно в любой момент.</p>' }).then(function (k) {
     if (!k) return;
-    parts.forEach(function (x) { S.periods[x.k] = Object.assign({}, S.periods[x.k] || {}, { closed: true, closedAt: Date.now(), taxRateSnap: x.p.taxRate }); });
+    parts.forEach(function (x) {
+      var patch = { closed: true, closedAt: Date.now(), taxRateSnap: x.p.taxRate };
+      if (x.p.includesUpsells) patch.upsCapSnap = x.p.upsCap;
+      S.periods[x.k] = Object.assign({}, S.periods[x.k] || {}, patch);
+    });
     savePeriods(); logAction('Закрыт период ' + parts.map(function (x) { return keyTitle(x.k); }).join(', ')); toast('Период закрыт');
   });
 }
 function openPeriod(key) {
   ask({ title: 'Открыть период?', text: keyTitle(key) + ' снова можно будет редактировать. Ставка налога будет браться из истории или из ставки для периода.', ok: 'Открыть' }).then(function (k) {
-    if (!k) return; var pi = Object.assign({}, S.periods[key]); pi.closed = false; delete pi.taxRateSnap; delete pi.closedAt;
+    if (!k) return; var pi = Object.assign({}, S.periods[key]); pi.closed = false; delete pi.taxRateSnap; delete pi.upsCapSnap; delete pi.closedAt;
     S.periods[key] = pi; savePeriods(); logAction('Открыт период ' + keyTitle(key)); toast('Период открыт');
   });
 }
@@ -2153,11 +2273,18 @@ function saveTaxOverride(key) {
   logAction('Налог за ' + keyTitle(key) + ': ' + (rate != null ? 'ставка ' + pct(rate) : 'ставка по истории') + (man != null ? ', фактический ' + money(man) : ''));
   toast('Налог за период сохранён');
 }
-function savePeriodSettings(sd, uh) {
-  if (sd === splitDay() && uh === upsellHalf()) return toast('Изменений нет');
+function savePeriodSettings(sd, uh, cap) {
+  if (cap == null) cap = upsellCap();
+  if (sd === splitDay() && uh === upsellHalf() && cap === upsellCap()) return toast('Изменений нет');
   var closed = Object.keys(S.periods).filter(function (k) { return S.periods[k].closed; });
-  var go = closed.length ? ask({ title: 'Изменить границы периодов?', text: 'Есть закрытые периоды (' + closed.length + '). Новые границы изменят состав смен и апселлов в половинах месяцев, в том числе в закрытых. Продолжить?', ok: 'Изменить' }) : Promise.resolve('ok');
-  go.then(function (k) { if (!k) return; saveSettings({ splitDay: sd, upsellHalf: uh }); logAction('Периоды: первая половина 1–' + sd + ', апселлы во ' + (uh === 2 ? 'второй' : 'первой') + ' половине'); toast('Сохранено'); });
+  var bordersChanged = sd !== splitDay() || uh !== upsellHalf();
+  var go = (bordersChanged && closed.length) ? ask({ title: 'Изменить границы периодов?', text: 'Есть закрытые периоды (' + closed.length + '). Новые границы изменят состав смен и апселлов в половинах месяцев, в том числе в закрытых. Продолжить?', ok: 'Изменить' }) : Promise.resolve('ok');
+  go.then(function (k) {
+    if (!k) return;
+    saveSettings({ splitDay: sd, upsellHalf: uh, upsellCap: cap });
+    logAction('Периоды: первая половина 1–' + sd + ', лимит апселлов ' + (cap > 0 ? money(cap) : 'отключён'));
+    toast('Сохранено');
+  });
 }
 
 /* ===== История ставок ===== */
@@ -2283,15 +2410,21 @@ function dataset(kind, months) {
       head: ['Номер бронирования', 'Дата апселла', 'В зарплате за', 'Тип апселла', 'Сумма апселла', 'Правило', 'Значение правила', 'Вознаграждение', 'Вручную', 'Статус', 'Входит в зарплату', 'Исходная категория номера', 'Новая категория номера', 'Заезд', 'Выезд', 'Комментарий'],
       rows: ul.map(function (u) { return [String(u.booking), dShort(u.date), mName(u.payMonth || u.date.slice(0, 7)), u.categoryName || '', kop(u.amount), u.ruleMode === 'fixed' ? 'Фиксированная сумма' : 'Процент от суммы', u.ruleMode === 'fixed' ? kop(u.ruleValue) : u.ruleValue, kop(u.reward), u.rewardManual ? 'да' : 'нет', STATUS[u.status].l, (u.status === 'confirmed' || u.status === 'accrued') ? 'да' : 'нет', u.roomFrom || '', u.roomTo || '', dShort(u.checkIn), dShort(u.checkOut), u.comment || '']; }) };
   }
+  if (kind === 'bonuses') {
+    var bl = S.bonuses.filter(function (b) { return set[b.month]; }).sort(function (a, b) { return (a.month + a.half).localeCompare(b.month + b.half); });
+    return { name: 'Премии', money: [3], cols: [16, 18, 24, 14, 30],
+      head: ['Расчётный месяц', 'Период', 'Название', 'Сумма (чистыми)', 'Комментарий'],
+      rows: bl.map(function (b) { return [mName(b.month), periodTitle(b.month, +b.half), b.title || '', kop(b.amount), b.comment || '']; }) };
+  }
   if (kind === 'salary') {
     var rows = [];
     months.forEach(function (m) {
       var M = monthCalc(m);
-      [M.p1, M.p2].forEach(function (p) { rows.push([mName(m), p.half === 1 ? 'Первая половина' : 'Вторая половина', dShort(p.from), dShort(p.to), p.regularMin / 60, p.holidayMin / 60, kop(p.regularPay), kop(p.holidayPay), kop(p.base), kop(p.upsConfirmed), kop(p.upsPending), kop(p.accrued), p.taxRate, kop(p.tax), p.taxManual ? 'да' : 'нет', kop(p.net), p.closed ? 'закрыт' : 'открыт']); });
-      rows.push([mName(m), 'Итого за месяц', dShort(M.p1.from), dShort(M.p2.to), M.regularMin / 60, M.holidayMin / 60, kop(M.regularPay), kop(M.holidayPay), kop(M.base), kop(M.upsConfirmed), kop(M.upsPending), kop(M.accrued), '', kop(M.tax), '', kop(M.net), '']);
+      [M.p1, M.p2].forEach(function (p) { rows.push([mName(m), p.half === 1 ? 'Первая половина' : 'Вторая половина', dShort(p.from), dShort(p.to), p.regularMin / 60, p.holidayMin / 60, kop(p.regularPay), kop(p.holidayPay), kop(p.base), kop(p.upsConfirmedRaw), kop(p.upsConfirmed), kop(p.upsPending), kop(p.accrued), p.taxRate, kop(p.tax), p.taxManual ? 'да' : 'нет', kop(p.bonusTotal), kop(p.net), p.closed ? 'закрыт' : 'открыт']); });
+      rows.push([mName(m), 'Итого за месяц', dShort(M.p1.from), dShort(M.p2.to), M.regularMin / 60, M.holidayMin / 60, kop(M.regularPay), kop(M.holidayPay), kop(M.base), kop(M.upsConfirmedRaw), kop(M.upsConfirmed), kop(M.upsPending), kop(M.accrued), '', kop(M.tax), '', kop(M.bonusTotal), kop(M.net), '']);
     });
-    return { name: 'Расчёт зарплаты', money: [6, 7, 8, 9, 10, 11, 13, 15], cols: [16, 18, 11, 11, 10, 11, 13, 14, 13, 13, 13, 13, 9, 11, 9, 13, 9],
-      head: ['Месяц', 'Период', 'С', 'По', 'Обычные часы', 'Праздничные часы', 'Обычная оплата', 'Праздничная оплата', 'Базовая зарплата', 'Апселлы в расчёте', 'Апселлы ожидают', 'Начислено', 'Налог, %', 'Налог', 'Налог вручную', 'На руки', 'Статус'], rows: rows };
+    return { name: 'Расчёт зарплаты', money: [6, 7, 8, 9, 10, 11, 12, 14, 16, 17], cols: [16, 18, 11, 11, 10, 11, 13, 14, 13, 14, 13, 13, 13, 9, 11, 9, 13, 13, 9],
+      head: ['Месяц', 'Период', 'С', 'По', 'Обычные часы', 'Праздничные часы', 'Обычная оплата', 'Праздничная оплата', 'Базовая зарплата', 'Апселлы всего', 'Апселлы в расчёте', 'Апселлы ожидают', 'Начислено', 'Налог, %', 'Налог', 'Налог вручную', 'Премии (чистыми)', 'На руки', 'Статус'], rows: rows };
   }
   if (kind === 'payments') {
     var pl = S.payments.filter(function (p) { return set[p.month]; }).sort(function (a, b) { return a.receivedDate.localeCompare(b.receivedDate); });
@@ -2333,7 +2466,7 @@ function saveFile(filename, data) {
     ov._onClose = function () { setTimeout(function () { URL.revokeObjectURL(url); }, 60000); resolve(done); };
   });
 }
-function selectedSets() { var s = S.ui.exp.sets; return ['shifts', 'upsells', 'salary', 'payments'].filter(function (k) { return s[k]; }); }
+function selectedSets() { var s = S.ui.exp.sets; return ['shifts', 'upsells', 'bonuses', 'salary', 'payments'].filter(function (k) { return s[k]; }); }
 
 function exportXlsx() {
   var sets = selectedSets(); if (!sets.length) return toast('Выберите хотя бы одну таблицу');
@@ -2376,7 +2509,7 @@ function exportPdf() {
     var html = '<h1>Отчёт о заработке</h1><div style="color:#69706A;margin-top:4px">' + esc(expRangeTxt()) + (S.settings.displayName ? ' · ' + esc(S.settings.displayName) : '') + ' · сформирован ' + dShort(todayISO()) + '</div>' +
       '<table style="margin-top:14px"><tr><th>Часы</th><th class="n">Апселлы</th><th class="n">Начислено</th><th class="n">Налог</th><th class="n">На руки</th></tr><tr><td>' + hrs(tot.min) + '</td><td class="n">' + money(tot.ups, 1) + '</td><td class="n">' + money(tot.accrued, 1) + '</td><td class="n">' + money(tot.tax, 1) + '</td><td class="n"><b>' + money(tot.net, 1) + '</b></td></tr></table>';
     sets.forEach(function (k) {
-      var d = dataset(k, months), pick = { shifts: [0, 2, 3, 5, 6, 8, 13], upsells: [0, 1, 3, 4, 5, 7, 9], salary: [0, 1, 4, 5, 9, 11, 13, 15], payments: [0, 1, 2, 4, 5] }[k];
+      var d = dataset(k, months), pick = { shifts: [0, 2, 3, 5, 6, 8, 13], upsells: [0, 1, 3, 4, 5, 7, 9], bonuses: [0, 1, 2, 3, 4], salary: [0, 1, 4, 5, 10, 12, 14, 16, 17], payments: [0, 1, 2, 4, 5] }[k];
       html += '<h2>' + d.name + '</h2>' + (d.rows.length ? '<table><tr>' + pick.map(function (i) { return '<th' + (typeof d.rows[0][i] === 'number' ? ' class="n"' : '') + '>' + esc(d.head[i]) + '</th>'; }).join('') + '</tr>' +
         d.rows.map(function (r) { return '<tr>' + pick.map(function (i) { var v = r[i]; return typeof v === 'number' ? '<td class="n">' + (d.money.indexOf(i) >= 0 ? money(Math.round(v * 100), 1) : csvCell(v)) + '</td>' : '<td>' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>' : '<div style="color:#69706A">Нет записей</div>');
       if (d.summary && d.summary.rows.length) html += '<table style="margin-top:10px"><tr>' + d.summary.head.map(function (h, i) { return '<th' + (i && i < 4 ? ' class="n"' : '') + '>' + h + '</th>'; }).join('') + '</tr>' + d.summary.rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td class="n">' + money(Math.round(r[1] * 100), 1) + '</td><td class="n">' + money(Math.round(r[2] * 100), 1) + '</td><td class="n">' + money(Math.round(r[3] * 100), 1) + '</td><td>' + r[4] + '</td></tr>'; }).join('') + '</table>';
@@ -2425,7 +2558,7 @@ function restoreBackup(file) {
   rd.onload = function () {
     var b; try { b = JSON.parse(rd.result); } catch (e) { return toast('Файл не похож на выгрузку данных', 'err'); }
     if (!b || b.format !== 'salary-tracker-backup' || !b.settings) return toast('Это не выгрузка приложения «Мой заработок»', 'err');
-    var cnt = (b.shifts || []).length + ' смен, ' + (b.upsells || []).length + ' апселлов, ' + (b.payments || []).length + ' выплат';
+    var cnt = (b.shifts || []).length + ' смен, ' + (b.upsells || []).length + ' апселлов, ' + (b.bonuses || []).length + ' премий, ' + (b.payments || []).length + ' выплат';
     ask({ title: 'Восстановить данные?', text: 'Выгрузка от ' + dShort((b.exportedAt || '').slice(0, 10)) + ': ' + cnt + '.<p class="muted small">«Объединить» добавит и обновит записи из файла. «Заменить всё» удалит записи, которых нет в файле. Перед восстановлением в Google Диске создаётся страховочная копия таблицы.</p>',
       buttons: [{ key: 'merge', label: 'Объединить' }, { key: 'replace', label: 'Заменить всё', cls: 'danger solid' }] }).then(function (mode) {
       if (!mode) return;
