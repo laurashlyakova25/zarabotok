@@ -480,6 +480,25 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .live-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .live-foot b { color: var(--fg); font-weight: 600; }
 @media (max-width: 560px) { .live-money { text-align: left; margin-left: 0; width: 100%; } }
+.next-shift { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 13px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; box-shadow: var(--shadow); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.next-shift .ns-l { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.next-shift .ns-ic { width: 34px; height: 34px; border-radius: 11px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; flex: none; }
+.next-shift .ns-ic svg { width: 17px; height: 17px; }
+.next-shift .ns-r { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.cap-box { background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.cap-box.over { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); background: color-mix(in srgb, var(--warn) 8%, var(--surface-2)); }
+.cap-bar { height: 9px; border-radius: 999px; background: color-mix(in srgb, var(--fg) 10%, transparent); overflow: hidden; display: flex; }
+.cap-bar .cb-conf { display: block; height: 100%; background: linear-gradient(90deg, var(--accent) 0%, var(--s2) 100%); transition: width .3s ease; }
+.cap-bar .cb-conf.over { background: linear-gradient(90deg, var(--warn) 0%, var(--bad) 100%); }
+.cap-bar .cb-pend { display: block; height: 100%; background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--warn) 72%, transparent), color-mix(in srgb, var(--warn) 72%, transparent) 5px, color-mix(in srgb, var(--warn) 38%, transparent) 5px, color-mix(in srgb, var(--warn) 38%, transparent) 10px); transition: width .3s ease; }
+.cap-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sum-pre { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; font-family: inherit; margin: 0; max-height: 220px; overflow: auto; }
+.ana-ups-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.ana-ups-mini { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.ana-ups-mini .k { font-size: 11.5px; color: var(--muted); }
+.ana-ups-mini .v { font-family: var(--ff-display); font-weight: 700; font-size: 17px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.ana-ups-mini .s { font-size: 11px; color: var(--muted); margin-top: 2px; }
+@media (max-width: 720px) { .ana-ups-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--surface); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); }
 .stat { padding: 15px 18px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -883,7 +902,7 @@ var S = {
   ui: {
     view: 'home', month: _autoMonth, shiftMode: 'list', upsScope: 'month', privacy: readPrivacy(),
     uf: { q: '', month: '', from: '', to: '', cat: '', status: '', sort: 'date-desc' },
-    payScope: 'month', ana: '12', compare: [], exp: { range: 'month', from: '', to: '', sets: { shifts: true, upsells: true, bonuses: true, tips: true, dayNotes: true, salary: true, payments: true } },
+    payScope: 'month', ana: '12', anaUpsTab: 'cats', compare: [], exp: { range: 'month', from: '', to: '', sets: { shifts: true, upsells: true, bonuses: true, tips: true, dayNotes: true, salary: true, payments: true } },
     logAll: false
   }
 };
@@ -1040,6 +1059,21 @@ function suggestNextMonthNights(ci, co, curPayMonth) {
     if (m > curPayMonth) nextCnt++;
   }
   return Math.min(n - 1, nextCnt);
+}
+function monthNightBreakdown(ci, co) {
+  var n = calcNights(ci, co); if (!n) return [];
+  var baseIdx = dayIdx(ci), map = {}, order = [];
+  for (var i = 0; i < n; i++) {
+    var d = new Date((baseIdx + i) * 864e5);
+    var m = d.getUTCFullYear() + '-' + E.pad(d.getUTCMonth() + 1);
+    if (!map[m]) { map[m] = 0; order.push(m); }
+    map[m]++;
+  }
+  return order.map(function (m) { return { month: m, nights: map[m] }; });
+}
+function prepMonth(m) {
+  var idx = +m.slice(5, 7) - 1;
+  return ((MONTHS_PREP[idx] || mName(m)).toLowerCase()) + ' ' + m.slice(0, 4);
 }
 function copyText(txt, msg) {
   var s = String(txt || '');
@@ -1584,15 +1618,53 @@ function liveShiftsHtml() {
       '<button type="button" class="linkbtn" data-act="shift-edit" data-id="' + esc(s.id) + '">Изменить</button></div></section>';
   }).join('');
 }
+function nextShiftNow(now) {
+  now = now == null ? Date.now() : now;
+  var best = null, bestSt = Infinity;
+  (S.shifts || []).forEach(function (s) {
+    if (E.isWorked(s, now)) return;
+    var st = E.shiftStartMs(s);
+    if (st > now && st < bestSt) { bestSt = st; best = s; }
+  });
+  return best ? { shift: best, startMs: bestSt } : null;
+}
+function fmtCountdown(ms) {
+  var m = Math.max(0, Math.floor(ms / 60000));
+  if (m < 1) return 'меньше минуты';
+  if (m < 60) return 'через ' + m + ' мин';
+  if (m < 1440) { var h = Math.floor(m / 60), rm = m % 60; return 'через ' + h + ' ч' + (rm ? ' ' + rm + ' мин' : ''); }
+  var d = Math.floor(m / 1440), rh = Math.floor((m % 1440) / 60);
+  return 'через ' + d + ' дн' + (rh ? ' ' + rh + ' ч' : '');
+}
+function relShiftDay(iso) {
+  var t = todayISO();
+  if (iso === t) return 'Сегодня';
+  if (iso === E.addDays(t, 1)) return 'Завтра';
+  return dShort(iso) + ', ' + wd(iso).toLowerCase();
+}
+function nextShiftHtml() {
+  var now = Date.now(), nx = nextShiftNow(now);
+  if (!nx) {
+    return '<section class="next-shift" aria-label="Ближайшая смена"><div class="ns-l"><div class="ns-ic">' + ic('cal') + '</div><div><div class="t">Следующих смен в графике нет</div><div class="d">Заполните график 2/2 или 5/2, чтобы видеть обратный отсчёт</div></div></div>' +
+      '<div class="ns-r"><button type="button" class="btn sm" data-act="shift-fill">Заполнить график</button><button type="button" class="btn sm pri" data-act="shift-new">' + ic('plus') + 'Смена</button></div></section>';
+  }
+  var s = nx.shift, p = E.shiftPay(s), taxRate = shiftTaxRate(s), netTotal = Math.round(p.total * (1 - taxRate / 100));
+  return '<section class="next-shift" data-next-id="' + esc(s.id) + '" aria-label="Следующая смена">' +
+    '<div class="ns-l"><div class="ns-ic">' + ic('clock') + '</div><div>' +
+    '<div class="t"><b>Следующая смена · ' + relShiftDay(s.date) + '</b> · ' + s.start + ' – ' + s.end + (s.extra ? ' <span class="pill acc plain">Подработка</span>' : '') + '</div>' +
+    '<div class="d">к оплате ' + hrs(p.totalMin) + (s.breakMin ? ' · перерыв ' + s.breakMin + ' мин' : '') + ' · ~' + liveMoney(netTotal) + ' на руки' + (s.comment ? ' · ' + esc(s.comment) : '') + '</div></div></div>' +
+    '<div class="ns-r"><span class="pill info" data-next-cd="' + esc(s.id) + '">' + fmtCountdown(nx.startMs - now) + '</span>' +
+    '<button type="button" class="linkbtn" data-act="shift-edit" data-id="' + esc(s.id) + '">Открыть</button></div></section>';
+}
 var _liveTimer = 0;
 function tickLiveShifts() {
-  var cards = $$('.live-shift');
-  if (!cards.length) { clearInterval(_liveTimer); _liveTimer = 0; return; }
-  var now = Date.now(), ended = false;
+  var cards = $$('.live-shift'), nextEl = $('[data-next-cd]');
+  if (!cards.length && !nextEl) { clearInterval(_liveTimer); _liveTimer = 0; return; }
+  var now = Date.now(), changed = false;
   cards.forEach(function (card) {
     var id = card.getAttribute('data-live-id');
     var s = (S.shifts || []).filter(function (x) { return x.id === id; })[0];
-    if (!s || now >= E.shiftEndMs(s) || now < E.shiftStartMs(s)) { ended = true; return; }
+    if (!s || now >= E.shiftEndMs(s) || now < E.shiftStartMs(s)) { changed = true; return; }
     var c = calcLiveShift(s, now);
     var elE = $('[data-k="earned"]', card), elS = $('[data-k="sub"]', card), elEl = $('[data-k="el"]', card), elRem = $('[data-k="rem"]', card), elPct = $('[data-k="pct"]', card), elBar = $('[data-k="bar"]', card);
     if (elE) elE.textContent = liveMoney(c.netNow);
@@ -1602,12 +1674,18 @@ function tickLiveShifts() {
     if (elPct) elPct.textContent = Math.round(c.pct) + '%';
     if (elBar) elBar.style.width = c.pct.toFixed(1) + '%';
   });
-  if (ended) render();
+  if (nextEl) {
+    var nid = nextEl.getAttribute('data-next-cd');
+    var ns = (S.shifts || []).filter(function (x) { return x.id === nid; })[0];
+    if (!ns || now >= E.shiftStartMs(ns)) changed = true;
+    else nextEl.textContent = fmtCountdown(E.shiftStartMs(ns) - now);
+  }
+  if (changed) render();
 }
 function syncLiveTicker() {
-  var has = $$('.live-shift').length > 0;
-  if (has && !_liveTimer) _liveTimer = setInterval(tickLiveShifts, 1000);
-  else if (!has && _liveTimer) { clearInterval(_liveTimer); _liveTimer = 0; }
+  var needMs = $$('.live-shift').length > 0 ? 1000 : ($('[data-next-cd]') ? 15000 : 0);
+  if (_liveTimer) { clearInterval(_liveTimer); _liveTimer = 0; }
+  if (needMs) _liveTimer = setInterval(tickLiveShifts, needMs);
 }
 
 function vBoot() {
@@ -1647,6 +1725,57 @@ function monthSwitch() {
   return '<div class="monthsw"><button type="button" data-act="month" data-d="-1" aria-label="Предыдущий месяц">' + ic('chevL') + '</button>' +
     '<button type="button" class="lbl" data-act="month-pick" title="Выбрать месяц">' + mName(S.ui.month) + ic('chevD') + '</button>' +
     '<button type="button" data-act="month" data-d="1" aria-label="Следующий месяц">' + ic('chevR') + '</button></div>';
+}
+function plainMoney(k) {
+  k = Math.round(k || 0);
+  var cur = (S.settings && S.settings.currency) || 'RUB';
+  var frac = Math.abs(k) % 100 ? 2 : 0;
+  try { return new Intl.NumberFormat('ru-RU', { style: 'currency', currency: cur, minimumFractionDigits: frac, maximumFractionDigits: 2 }).format(k / 100); }
+  catch (e) { return (k / 100).toFixed(frac) + ' ' + curSym(); }
+}
+function openMonthSummary(m) {
+  m = m || S.ui.month;
+  var M = monthCalc(m), earned = earnedMonth(m), prev = earnedMonth(E.addMonths(m, -1));
+  var ps1 = E.paymentSummary(state(), m, 1), ps2 = E.paymentSummary(state(), m, 2);
+  var paid = ps1.received + ps2.received, left = Math.max(0, earned.p1.net - ps1.received) + Math.max(0, earned.p2.net - ps2.received);
+  var bestShift = null;
+  (M.workedShifts || []).forEach(function (s) { var p = E.shiftPay(s).total; if (!bestShift || p > bestShift.pay) bestShift = { date: s.date, pay: p }; });
+  var topCat = {}, topCatName = '';
+  (S.upsells || []).forEach(function (u) {
+    if (upsellPayMonth(u) !== m || (u.status !== 'confirmed' && u.status !== 'accrued')) return;
+    var cn = u.categoryName || 'Апселлы'; topCat[cn] = (topCat[cn] || 0) + (u.reward | 0);
+  });
+  Object.keys(topCat).forEach(function (k) { if (!topCatName || topCat[k] > topCat[topCatName]) topCatName = k; });
+  var totalWithTips = M.net + (M.tipsTotal || 0);
+  var lines = [
+    '📊 Итоги — ' + mName(m),
+    '💳 На карту (на руки): ' + plainMoney(M.net) + (M.tipsTotal > 0 ? ' (всего с чаевыми: ' + plainMoney(totalWithTips) + ')' : ''),
+    '🕒 Смены: ' + M.shiftCount + ' шт. · ' + hrs(M.totalMin) + ' · база ' + plainMoney(M.base),
+    '✨ Апселлы: ' + plainMoney(M.upsConfirmed) + ' (' + M.upsCountConfirmed + ' шт.' + (M.upsOverLimit > 0 ? ', всего продано наград ' + plainMoney(M.upsConfirmedRaw) + ', лимит ' + plainMoney(M.upsCap) : '') + ')'
+  ];
+  if (M.bonusTotal > 0) lines.push('🎁 Премии: ' + plainMoney(M.bonusTotal));
+  if (M.leavePay > 0) lines.push('🗓 Отпуск / больничный: ' + plainMoney(M.leavePay));
+  if (M.tipsTotal > 0) lines.push('💵 Чаевые / кэш: ' + plainMoney(M.tipsTotal));
+  if (M.tax > 0) lines.push('📉 Налог: −' + plainMoney(M.tax));
+  if (paid > 0) lines.push('✅ Выплачено: ' + plainMoney(paid) + (left > 0 ? ' · осталось ' + plainMoney(left) : ''));
+  if (prev.net > 0 && earned.net > 0) {
+    var dp = Math.round((earned.net - prev.net) * 100 / prev.net);
+    lines.push('📈 К ' + prepMonth(prev.month) + ': ' + (dp >= 0 ? '+' : '−') + Math.abs(dp) + '% (' + (earned.net >= prev.net ? '+' : '−') + plainMoney(Math.abs(earned.net - prev.net)) + ')');
+  }
+  if (bestShift) lines.push('🏆 Лучшая смена: ' + plainMoney(bestShift.pay) + ' (' + dShort(bestShift.date) + ')');
+  if (topCatName) lines.push('⭐ Топ категория: ' + topCatName + ' (' + plainMoney(topCat[topCatName]) + ')');
+  var summaryText = lines.join('\n');
+  var html = mHead('Итоги · ' + mName(m), 'Сводка месяца и текст для заметок / Telegram') +
+    '<div class="modal-b">' +
+    '<div class="grid g2">' +
+    tile('На руки на карту', money(M.net), M.tipsTotal > 0 ? 'с чаевыми ' + money(totalWithTips) : 'за весь месяц', 'hero') +
+    tile('Смены и апселлы', M.shiftCount + ' ' + plural(M.shiftCount, 'смена', 'смены', 'смен') + ' · ' + hrs(M.totalMin), 'апселлы ' + money(M.upsConfirmed) + (M.bonusTotal ? ' · премии ' + money(M.bonusTotal) : '')) +
+    '</div>' +
+    '<div><div class="lab" style="margin-bottom:6px">Готовый текст для копирования</div><pre class="sum-pre" id="ms-txt">' + esc(summaryText) + '</pre></div>' +
+    '</div><div class="modal-f"><button class="btn" data-close type="button">Закрыть</button><button class="btn pri" id="ms-copy" type="button">' + ic('copy') + 'Скопировать текстом</button></div>';
+  openModal(html, { onMount: function (ov) {
+    $('#ms-copy', ov).onclick = function () { copyText(summaryText, 'Итоги месяца скопированы!'); };
+  } });
 }
 function openMonthPicker() {
   var set = {}, nowM = curMonth();
@@ -1707,8 +1836,8 @@ function vHome() {
 
   // Шапка: приветствие, месяц, быстрые действия
   out += '<div class="home-top"><div class="home-greet"><span>' + greet + (name ? ', ' + esc(name) : '') + '</span><div style="display:flex;align-items:center;gap:8px"><span class="muted">' + dDM(today) + ', ' + WD[now.getDay()].toLowerCase() + '</span>' + privacyBtn(true) + themeCycleBtn() + '</div></div>' +
-    '<div class="home-bar">' + monthSwitch() + '<div class="home-actions"><button class="btn sm pri" data-act="shift-new">' + ic('plus') + 'Смена</button><button class="btn sm" data-act="ups-new">' + ic('plus') + 'Апселл</button><button class="btn sm" data-act="tip-new">' + ic('plus') + 'Чаевые</button><button class="btn sm" data-act="pay-new" data-month="' + m + '">' + ic('plus') + 'Выплата</button></div></div></div>';
-  out += liveShiftsHtml();
+    '<div class="home-bar">' + monthSwitch() + '<div class="home-actions"><button class="btn sm pri" data-act="shift-new">' + ic('plus') + 'Смена</button><button class="btn sm" data-act="ups-new">' + ic('plus') + 'Апселл</button><button class="btn sm" data-act="tip-new">' + ic('plus') + 'Чаевые</button><button class="btn sm" data-act="pay-new" data-month="' + m + '">' + ic('plus') + 'Выплата</button><button class="btn sm" data-act="month-summary">' + ic('file') + 'Итоги</button></div></div></div>';
+  out += liveShiftsHtml() || nextShiftHtml();
 
   // Блок 1. Осталось получить (по каждой половине отдельно — переплата одной половины не уменьшает другую)
   var pills = [], goal = monthlyGoal(), prevEarned = earnedMonth(E.addMonths(m, -1)), np = (m === curMonth()) ? nextPayoutInfo() : null;
@@ -2041,6 +2170,7 @@ function vUpsells() {
   var allEarned = scopeList.filter(function (u) { return u.status === 'confirmed' || u.status === 'accrued'; }).length;
   var salaryMonth = allScope ? (f.month || m) : m;
   var secondPay = S.upsells.filter(function (u) { return upsellPayMonth(u) === salaryMonth && (u.status === 'confirmed' || u.status === 'accrued'); });
+  var secondPayPend = S.upsells.filter(function (u) { return upsellPayMonth(u) === salaryMonth && u.status === 'pending'; }).reduce(function (sum, u) { return sum + (u.reward | 0); }, 0);
   var secondPayTotal = secondPay.reduce(function (sum, u) { return sum + (u.reward | 0); }, 0);
   var cap = upsellCap();
   var secondPayCounted = (cap > 0 && secondPayTotal > cap) ? cap : secondPayTotal;
@@ -2055,9 +2185,24 @@ function vUpsells() {
     '<button class="btn pri" data-act="ups-new">' + ic('plus') + 'Добавить апселл</button></div></div>';
   out += '<div class="grid g4">' + tile(filtered ? 'Найдено' : 'Записей', String(list.length), filtered ? 'с учётом фильтров' : scopeNote) + tile('Подтверждённое вознаграждение', money(conf), 'полная сумма (без учёта лимита)', 'hero') +
     tile('Ожидают подтверждения', money(pend), nPend + ' ' + plural(nPend, 'запись', 'записи', 'записей') + ' · не входят в зарплату') + tile('Сумма апселлов', money(amt), 'без отменённых · ' + scopeNote) + '</div>';
-  var capNote = secondPayOver > 0
-    ? '<div class="note warn" style="justify-content:space-between;align-items:center;margin-bottom:14px"><span><b>Превышен лимит апселлов (' + money(cap) + ') за ' + mName(salaryMonth).toLowerCase() + ':</b> всего подтверждено ' + money(secondPayTotal) + ', в зарплату войдёт ' + money(secondPayCounted) + ' (сверх лимита ' + money(secondPayOver) + ')</span><b>' + money(secondPayTotal) + '</b></div>'
-    : '<div class="note info" style="justify-content:space-between;align-items:center;margin-bottom:14px"><span>Во вторую выплату за ' + mName(salaryMonth).toLowerCase() + ' войдёт ' + secondPay.length + ' ' + plural(secondPay.length, 'подтверждённый апселл', 'подтверждённых апселла', 'подтверждённых апселлов') + (cap > 0 ? ' · до лимита ' + money(cap) + ' осталось ' + money(cap - secondPayTotal) : '') + '</span><b>' + money(secondPayTotal) + '</b></div>';
+  var capNote;
+  if (cap > 0) {
+    var pctConf = Math.min(100, Math.round(secondPayTotal * 100 / cap));
+    var pctPend = Math.min(100 - pctConf, Math.round(secondPayPend * 100 / cap));
+    var remCap = Math.max(0, cap - secondPayTotal);
+    var withPendOver = Math.max(0, secondPayTotal + secondPayPend - cap);
+    var rightStat = secondPayOver > 0
+      ? '<span class="pill warn">сверх лимита ' + money(secondPayOver) + '</span>'
+      : '<span class="pill ' + (remCap === 0 ? 'good' : 'info') + '">можно ещё ' + money(remCap) + '</span>';
+    capNote = '<div class="cap-box' + (secondPayOver > 0 ? ' over' : '') + '">' +
+      '<div class="spread"><span><b>Лимит апселлов за ' + mName(salaryMonth).toLowerCase() + '</b> · ' + pctConf + '%</span>' + rightStat + '</div>' +
+      '<div class="cap-bar" aria-label="Шкала лимита апселлов"><i class="cb-conf' + (secondPayOver > 0 ? ' over' : '') + '" style="width:' + pctConf + '%"></i>' + (pctPend > 0 ? '<i class="cb-pend" style="width:' + pctPend + '%"></i>' : '') + '</div>' +
+      '<div class="cap-meta"><span>Подтверждено: <b>' + money(secondPayTotal) + '</b>' + (secondPayPend > 0 ? ' · в ожидании: <b>' + money(secondPayPend) + '</b>' : '') + '</span><span>Потолок: <b>' + money(cap) + '</b></span></div>' +
+      (secondPayOver > 0 ? '<div class="hint" style="color:var(--warn)">Сверх лимита ' + money(secondPayOver) + ' не войдут в зарплату за ' + prepMonth(salaryMonth) + ' — стыковые ночи удобно перенести на следующий месяц.</div>' : (withPendOver > 0 ? '<div class="hint" style="color:var(--warn)">С учётом ожидающих будет перебор на ' + money(withPendOver) + ' — часть стыковых ночей лучше перенести на следующий месяц.</div>' : '')) +
+      '</div>';
+  } else {
+    capNote = '<div class="note info" style="justify-content:space-between;align-items:center;margin-bottom:14px"><span>Во вторую выплату за ' + mName(salaryMonth).toLowerCase() + ' войдёт ' + secondPay.length + ' ' + plural(secondPay.length, 'подтверждённый апселл', 'подтверждённых апселла', 'подтверждённых апселлов') + '</span><b>' + money(secondPayTotal) + '</b></div>';
+  }
   var openPendCnt = list.filter(function (u) { return u.status === 'pending' && !upsellPeriodClosed(u); }).length;
   out += '<div class="card">' + capNote + '<div class="spread" style="margin-bottom:14px;gap:10px"><div class="seg ups-quick" style="margin-bottom:0" aria-label="Быстрый фильтр апселлов">' +
     [['', 'Все · ' + scopeList.length], ['pending', 'Ждут подтверждения · ' + allPending], ['earned', 'Уже в зарплате · ' + allEarned]].map(function (o) { return '<button type="button" class="' + (f.status === o[0] ? 'on' : '') + '" data-act="ups-quick-status" data-status="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
@@ -2200,24 +2345,45 @@ function vMore() {
 /* ===== Аналитика ===== */
 function anaMonths() {
   var a = S.ui.ana, cur = curMonth(), out = [];
-  if (a === '6' || a === '12' || a === '24') { var n = +a; for (var i = n - 1; i >= 0; i--) out.push(E.addMonths(cur, -i)); }
-  else { for (var k = 1; k <= 12; k++) out.push(a + '-' + E.pad(k)); }
+  if (a === '1') return [S.ui.month || cur];
+  if (a === '6' || a === '12' || a === '24') { var n = +a; for (var i = n - 1; i >= 0; i--) out.push(E.addMonths(cur, -i)); return out; }
+  if (a === 'all') {
+    var ms = [cur];
+    (S.shifts || []).forEach(function (s) { if (s.date) ms.push(s.date.slice(0, 7)); });
+    (S.upsells || []).forEach(function (u) { var pm = upsellPayMonth(u); if (pm) ms.push(pm); });
+    (S.bonuses || []).forEach(function (b) { if (b.month) ms.push(b.month); });
+    (S.payments || []).forEach(function (p) { if (p.month) ms.push(p.month); });
+    (S.tips || []).forEach(function (t) { if (t.date) ms.push(t.date.slice(0, 7)); });
+    ms.sort();
+    for (var m = ms[0]; m <= cur && out.length < 240; m = E.addMonths(m, 1)) out.push(m);
+    return out.length ? out : [cur];
+  }
+  for (var k = 1; k <= 12; k++) out.push(a + '-' + E.pad(k));
   return out;
 }
 function dataYears() {
   var ys = {}; ys[curMonth().slice(0, 4)] = 1;
-  S.shifts.forEach(function (s) { ys[s.date.slice(0, 4)] = 1; }); S.upsells.forEach(function (u) { ys[u.date.slice(0, 4)] = 1; });
+  S.shifts.forEach(function (s) { ys[s.date.slice(0, 4)] = 1; }); S.upsells.forEach(function (u) { ys[upsellPayMonth(u).slice(0, 4)] = 1; });
   return Object.keys(ys).sort().reverse();
 }
+function anaPeriodTitle() {
+  var a = S.ui.ana;
+  if (a === '1') return 'за ' + mName(S.ui.month).toLowerCase();
+  if (a === '6') return 'за полгода (6 мес.)';
+  if (a === '12') return 'за год (12 мес.)';
+  if (a === '24') return 'за 2 года (24 мес.)';
+  if (a === 'all') return 'за всё время';
+  return 'за ' + a + ' год';
+}
 function vAnalytics() {
-  var months = anaMonths(), C = months.map(earnedMonth), labels = months.map(mShort), today = todayISO();
+  var months = anaMonths(), C = months.map(earnedMonth), labels = months.map(mShort), single = months.length === 1;
   var mSet = {}; months.forEach(function (m) { mSet[m] = 1; });
-  var withData = C.filter(function (c) { return c.shiftCount || c.upsConfirmed || c.bonusTotal; });
+  var withData = C.filter(function (c) { return c.shiftCount || c.upsConfirmed || c.bonusTotal || c.tipsTotal; });
   var totShifts = C.reduce(function (a, c) { return a + c.shiftCount; }, 0), totBase = C.reduce(function (a, c) { return a + c.base; }, 0);
   var totRegPay = C.reduce(function (a, c) { return a + c.regularPay; }, 0), totHolidayPay = C.reduce(function (a, c) { return a + c.holidayPay; }, 0);
   var totUps = C.reduce(function (a, c) { return a + c.upsConfirmed; }, 0), totUpsRaw = C.reduce(function (a, c) { return a + c.upsConfirmedRaw; }, 0);
   var totUpsOver = C.reduce(function (a, c) { return a + c.upsOverLimit; }, 0), totUpsCount = C.reduce(function (a, c) { return a + c.upsCountConfirmed; }, 0);
-  var totBonuses = C.reduce(function (a, c) { return a + c.bonusTotal; }, 0), totBonusCount = C.reduce(function (a, c) { return a + c.bonusCount; }, 0);
+  var totBonuses = C.reduce(function (a, c) { return a + c.bonusTotal; }, 0);
   var totNet = C.reduce(function (a, c) { return a + c.net; }, 0), totTax = C.reduce(function (a, c) { return a + c.tax; }, 0);
   var totMin = C.reduce(function (a, c) { return a + c.totalMin; }, 0), totHolidayMin = C.reduce(function (a, c) { return a + c.holidayMin; }, 0);
   var activeMonths = withData.length, avgMonthNet = activeMonths ? Math.round(totNet / activeMonths) : 0;
@@ -2234,22 +2400,50 @@ function vAnalytics() {
       wdSum[wi] += pay; wdCnt[wi]++;
     });
   });
+
+  // Детальная статистика апселлов за период (по типам, связкам номеров, новым номерам)
+  var catMap = {}, pairMap = {}, roomMap = {}, nConf = 0, nPend = 0, nCanc = 0, catSum = 0, pendSum = 0, totUpsNights = 0;
+  function upsAdd(map, key, u, isPend, isCanc) {
+    if (!map[key]) map[key] = { name: key, count: 0, pendCount: 0, cancCount: 0, nights: 0, reward: 0, pendReward: 0, amount: 0 };
+    var it = map[key], n = Math.max(1, (u.nights | 0) || calcNights(u.checkIn, u.checkOut) || 1);
+    if (isPend) { it.pendCount++; it.pendReward += u.reward | 0; return; }
+    if (isCanc) { it.cancCount++; return; }
+    it.count++; it.nights += n; it.reward += u.reward | 0; it.amount += u.amount | 0;
+  }
   S.upsells.forEach(function (u) {
-    var pm = u.payMonth || E.monthOf(u.date);
-    if (!mSet[pm] || u.date > today || (u.status !== 'confirmed' && u.status !== 'accrued')) return;
-    var wi = (E.fromISO(u.date).getDay() + 6) % 7;
-    wdUpsSum[wi] += u.reward | 0; wdUpsCnt[wi]++;
+    var pm = upsellPayMonth(u);
+    if (!mSet[pm]) return;
+    var cname = u.categoryName || 'Без категории';
+    var pairKey = (u.roomFrom || u.roomTo) ? ((u.roomFrom || '—') + ' → ' + (u.roomTo || '—')) : '';
+    var roomKey = u.roomTo ? String(u.roomTo).trim() : '';
+    var isEarned = u.status === 'confirmed' || u.status === 'accrued', isPend = u.status === 'pending', isCanc = u.status === 'cancelled';
+    upsAdd(catMap, cname, u, isPend, isCanc);
+    if (pairKey) upsAdd(pairMap, pairKey, u, isPend, isCanc);
+    if (roomKey) upsAdd(roomMap, roomKey, u, isPend, isCanc);
+    if (isEarned) {
+      nConf++; catSum += u.reward | 0;
+      totUpsNights += Math.max(1, (u.nights | 0) || calcNights(u.checkIn, u.checkOut) || 1);
+      var wi = (E.fromISO(u.date).getDay() + 6) % 7;
+      wdUpsSum[wi] += u.reward | 0; wdUpsCnt[wi]++;
+    } else if (isPend) { nPend++; pendSum += u.reward | 0; }
+    else if (isCanc) nCanc++;
   });
   var upsPerShift = totShifts ? Math.round(totUpsRaw / totShifts) : 0;
   var totTips = C.reduce(function (a, c) { return a + (c.tipsTotal || 0); }, 0);
   var bestUpsDayIdx = -1; wdUpsSum.forEach(function (v, idx) { if (v > 0 && (bestUpsDayIdx < 0 || v > wdUpsSum[bestUpsDayIdx])) bestUpsDayIdx = idx; });
 
-  var out = '<div class="head"><div class="head-l"><div class="eyebrow">Аналитика</div><h1>Статистика заработка</h1></div><div class="head-r"><div class="seg">' +
-    [['6', '6 мес'], ['12', '12 мес'], ['24', '24 мес']].concat(dataYears().map(function (y) { return [y, y]; })).map(function (o) { return '<button class="' + (S.ui.ana === o[0] ? 'on' : '') + '" data-act="ana" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div></div></div>';
+  var periodBtns = [['1', 'Месяц'], ['6', 'Полгода'], ['12', 'Год'], ['24', '2 года'], ['all', 'Всё время']].concat(dataYears().map(function (y) { return [y, y]; }));
+  var out = '<div class="head"><div class="head-l"><div class="eyebrow">Аналитика · ' + anaPeriodTitle() + '</div><h1>Статистика заработка</h1></div><div class="head-r">' +
+    (single ? monthSwitch() : '') +
+    '<div class="seg">' + periodBtns.map(function (o) { return '<button class="' + (S.ui.ana === o[0] ? 'on' : '') + '" data-act="ana" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div></div></div>';
 
   // Ключевые KPI (верхний ряд + детали)
+  var goal = monthlyGoal();
+  var netSub = single
+    ? (goal > 0 ? 'цель ' + money(goal) + ' (' + Math.min(100, Math.round(totNet * 100 / goal)) + '%)' : 'за ' + mName(months[0]).toLowerCase())
+    : (activeMonths ? 'в среднем ' + money(avgMonthNet) + '/мес' : 'за ' + months.length + ' мес.');
   out += '<div class="grid g4">' +
-    tile('На руки за период', money(totNet), activeMonths ? 'в среднем ' + money(avgMonthNet) + '/мес' : 'за ' + months.length + ' мес.', 'hero') +
+    tile('На руки за период', money(totNet), netSub, 'hero') +
     tile('Эффективная ставка', avgHourEff == null ? '—' : money(avgHourEff) + '/ч', avgHourBase != null ? 'база ' + money(avgHourBase) + '/ч · с апселлами и премиями' : 'нет отработанных часов') +
     tile('Апселлы (всего)', money(totUpsRaw), totUpsOver > 0 ? 'в расчёт ' + money(totUps) + ' · сверх лимита ' + money(totUpsOver) : (totUpsCount ? totUpsCount + ' шт. · ср. ' + money(Math.round(totUpsRaw / totUpsCount)) : 'нет за период')) +
     tile('Отработано', hrs(totMin), totShifts + ' ' + plural(totShifts, 'смена', 'смены', 'смен') + (totHolidayMin ? ' · ' + hrs(totHolidayMin) + ' праздн.' : '')) +
@@ -2264,7 +2458,7 @@ function vAnalytics() {
 
   if (!withData.length && !totUpsRaw) out += '<div class="note info">' + ic('info') + '<div>За выбранный период ещё нет смен и апселлов — графики заполнятся по мере ведения учёта.</div></div>';
 
-  // 1. Структура дохода (кольцевая) + 2. Динамика по месяцам (слои + тренд)
+  // 1. Структура дохода (кольцевая) + 2. Динамика (по дням для 1 мес. или по месяцам для периода)
   var donutItems = [
     { label: 'Обычные часы', value: totRegPay, color: 's1' },
     { label: 'Праздничные', value: totHolidayPay, color: 's3' },
@@ -2279,42 +2473,62 @@ function vAnalytics() {
 
   function box(id, title, sub) { return '<div class="card"><div class="card-h"><div><h3>' + title + '</h3>' + (sub ? '<div class="muted small">' + sub + '</div>' : '') + '</div></div><div class="chart-box"><canvas id="' + id + '" aria-label="' + esc(title) + '"></canvas></div></div>'; }
 
+  // Подготовка данных графиков: дневная детализация при выборе 1 месяца, иначе по месяцам
+  var cap = upsellCap(), ch1Labels = labels, ch1Series, ch2Labels = labels, ch2Series, ch2Opts, ch5Labels = labels, ch5Series;
+  var singleDays = single ? E.daysInMonth(months[0]) : 0;
+  if (single) {
+    var sm = months[0], dBase = [], dUps = [], dUpsCum = [], dRegH = [], dHolH = [];
+    ch1Labels = [];
+    for (var di = 0; di < singleDays; di++) { ch1Labels.push(String(di + 1)); dBase.push(0); dUps.push(0); dUpsCum.push(0); dRegH.push(0); dHolH.push(0); }
+    C[0].workedShifts.forEach(function (s) {
+      var dd = (+s.date.slice(8, 10)) - 1, p = E.shiftPay(s);
+      if (dd >= 0 && dd < singleDays) { dBase[dd] += p.total; dRegH[dd] += p.regularMin / 60; dHolH[dd] += p.holidayMin / 60; }
+    });
+    S.upsells.forEach(function (u) {
+      if (upsellPayMonth(u) !== sm || (u.status !== 'confirmed' && u.status !== 'accrued')) return;
+      var dd = u.date.slice(0, 7) === sm ? ((+u.date.slice(8, 10)) - 1) : 0;
+      if (dd >= 0 && dd < singleDays) dUps[dd] += u.reward | 0;
+    });
+    var cumRun = 0;
+    for (var dj = 0; dj < singleDays; dj++) { cumRun += dUps[dj]; dUpsCum[dj] = cumRun / 100; }
+    ch1Series = [
+      { label: 'Смены (до налога)', data: dBase.map(function (v) { return v / 100; }), color: 's1' },
+      { label: 'Апселлы', data: dUps.map(function (v) { return v / 100; }), color: 's2' }
+    ];
+    ch2Labels = ch1Labels;
+    ch2Series = [{ label: 'Накоплено апселлов', type: 'line', data: dUpsCum, color: 's2' }, { label: 'За день', data: dUps.map(function (v) { return v / 100; }), color: 's1' }];
+    if (cap > 0) ch2Series.push({ label: 'Лимит ' + money(cap), type: 'line', dash: true, noPoints: true, data: ch1Labels.map(function () { return cap / 100; }), color: 'bad' });
+    ch2Opts = { money: true };
+    ch5Labels = ch1Labels;
+    ch5Series = [{ label: 'Обычные', data: dRegH, color: 's1' }, { label: 'Праздничные', data: dHolH, color: 's2' }];
+  } else {
+    ch1Series = [
+      { label: 'На руки', type: 'line', data: C.map(function (c) { return c.net / 100; }), color: 's3' },
+      { label: 'Смены', data: C.map(function (c) { return c.base / 100; }), color: 's1' },
+      { label: 'Апселлы', data: C.map(function (c) { return c.upsConfirmed / 100; }), color: 's2' },
+      { label: 'Премии', data: C.map(function (c) { return c.bonusTotal / 100; }), color: 's4' }
+    ];
+    ch2Series = [{ label: 'Апселлы (полная сумма)', data: C.map(function (c) { return c.upsConfirmedRaw / 100; }), color: 's1', colors: C.map(function (c) { return c.upsOverLimit > 0 ? 's4' : 's1'; }) }];
+    if (cap > 0) ch2Series.push({ label: 'Лимит ' + money(cap), type: 'line', dash: true, noPoints: true, data: C.map(function () { return cap / 100; }), color: 'bad' });
+    ch2Opts = { money: true, footer: function (items) { var c = C[items[0].dataIndex]; return c && c.upsOverLimit > 0 ? 'В расчёт: ' + money(c.upsConfirmed) + ' · сверх лимита: ' + money(c.upsOverLimit) : ''; } };
+    ch5Series = [{ label: 'Обычные', data: C.map(function (c) { return c.regularMin / 60; }), color: 's1' }, { label: 'Праздничные', data: C.map(function (c) { return c.holidayMin / 60; }), color: 's2' }];
+  }
+
   out += '<div class="grid g2">' +
     '<div class="card"><div class="card-h"><div><h3>Структура дохода</h3><div class="muted small">Из чего складывается заработок</div></div></div>' +
     '<div class="ana-donut"><div class="ana-ring"><canvas id="a-donut" aria-label="Структура дохода"></canvas><div class="ana-ring-c"><span>На руки</span><b>' + money(totNet) + '</b></div></div><div class="ana-leg">' + donutLegend + '</div></div></div>' +
-    box('a1', 'Динамика дохода по месяцам', 'Смены + апселлы + премии и итого «на руки»') +
+    box('a1', single ? 'Доход по дням месяца' : 'Динамика дохода по месяцам', single ? 'Начисления за смены и апселлы по числам (до налога)' : 'Смены + апселлы + премии и итого «на руки»') +
     '</div>';
 
   queueDonut('a-donut', donutItems);
-  queueBar('a1', labels, [
-    { label: 'На руки', type: 'line', data: C.map(function (c) { return c.net / 100; }), color: 's3' },
-    { label: 'Смены', data: C.map(function (c) { return c.base / 100; }), color: 's1' },
-    { label: 'Апселлы', data: C.map(function (c) { return c.upsConfirmed / 100; }), color: 's2' },
-    { label: 'Премии', data: C.map(function (c) { return c.bonusTotal / 100; }), color: 's4' }
-  ], { money: true, stacked: true });
-
-  // 3. Лимит апселлов по месяцам + 4. Доход по дням недели
-  var cap = upsellCap();
-  var upsSeries = [{
-    label: 'Апселлы (полная сумма)',
-    data: C.map(function (c) { return c.upsConfirmedRaw / 100; }),
-    color: 's1',
-    colors: C.map(function (c) { return c.upsOverLimit > 0 ? 's4' : 's1'; })
-  }];
-  if (cap > 0) upsSeries.push({ label: 'Лимит ' + money(cap), type: 'line', dash: true, noPoints: true, data: C.map(function () { return cap / 100; }), color: 'bad' });
+  queueBar('a1', ch1Labels, ch1Series, { money: true, stacked: true });
 
   out += '<div class="grid g2">' +
-    box('a2', 'Апселлы и лимит по месяцам', cap > 0 ? 'Полная сумма; розовым отмечено превышение лимита ' + money(cap) : 'Подтверждённое вознаграждение за месяц') +
+    box('a2', single ? 'Накопление апселлов за месяц' : 'Апселлы и лимит по месяцам', cap > 0 ? (single ? 'Накопительный итог против лимита ' + money(cap) : 'Полная сумма; розовым отмечено превышение лимита ' + money(cap)) : 'Подтверждённое вознаграждение') +
     box('a-wd', 'Доход за смены по дням недели', 'Средний заработок за смену в каждый день недели') +
     '</div>';
 
-  queueBar('a2', labels, upsSeries, {
-    money: true,
-    footer: function (items) {
-      var c = C[items[0].dataIndex];
-      return c.upsOverLimit > 0 ? 'В расчёт: ' + money(c.upsConfirmed) + ' · сверх лимита: ' + money(c.upsOverLimit) : '';
-    }
-  });
+  queueBar('a2', ch2Labels, ch2Series, ch2Opts);
   var wdLabels = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
   queueBar('a-wd', wdLabels, [{
     label: 'В среднем за смену',
@@ -2328,42 +2542,43 @@ function vAnalytics() {
     }
   });
 
-  // 5. Апселлы по категориям + 6. Обычные и праздничные часы
-  var catMap = {}, nConf = 0, nPend = 0, nCanc = 0, catSum = 0;
-  S.upsells.forEach(function (u) {
-    var pm = u.payMonth || E.monthOf(u.date);
-    if (!mSet[pm] || u.date > today) return;
-    if (u.status === 'confirmed' || u.status === 'accrued') {
-      nConf++; catSum += u.reward | 0;
-      var cname = u.categoryName || 'Без категории';
-      if (!catMap[cname]) catMap[cname] = { name: cname, count: 0, reward: 0, amount: 0 };
-      catMap[cname].count++; catMap[cname].reward += u.reward | 0; catMap[cname].amount += u.amount | 0;
-    } else if (u.status === 'pending') nPend++;
-    else if (u.status === 'cancelled') nCanc++;
-  });
-  var catList = Object.keys(catMap).map(function (k) { return catMap[k]; }).sort(function (a, b) { return b.reward - a.reward; });
-  var convDenom = nConf + nCanc;
-  var convPill = convDenom ? '<span class="pill good">подтверждено ' + Math.round(nConf * 100 / convDenom) + '%</span>' : '';
+  // 5. Подробная аналитика апселлов по категориям / связкам номеров + 6. Отработанные часы
+  var upsTab = S.ui.anaUpsTab || 'cats';
+  var convDenom = nConf + nCanc, convPct = convDenom ? Math.round(nConf * 100 / convDenom) : null;
+  var activeMap = upsTab === 'pairs' ? pairMap : (upsTab === 'rooms' ? roomMap : catMap);
+  var catList = Object.keys(activeMap).map(function (k) { return activeMap[k]; }).filter(function (c) { return c.count > 0 || c.pendCount > 0; }).sort(function (a, b) { return (b.reward - a.reward) || (b.pendReward - a.pendReward); });
+  var totalMapRew = catList.reduce(function (a, c) { return a + c.reward; }, 0);
+  var emptyUpsMsg = upsTab === 'cats' ? 'Апселлов за выбранный период пока нет.' : 'Укажите исходную и новую категории номера при добавлении апселлов, чтобы видеть рейтинг.';
   var catsBody = catList.length ? '<div class="ana-cats">' + catList.map(function (c) {
-    var pctShare = catSum ? Math.round(c.reward * 100 / catSum) : 0;
-    return '<div class="ana-cat"><div class="ana-cat-h"><span>' + esc(c.name) + ' <span class="muted small">· ' + c.count + ' шт.</span></span><b>' + money(c.reward) + '</b></div>' +
-      '<div class="ana-cat-bar"><i style="width:' + Math.max(4, pctShare) + '%"></i></div>' +
-      '<div class="ana-cat-s"><span>доля ' + pctShare + '% · ср. ' + money(Math.round(c.reward / c.count)) + '</span><span>продаж на ' + money(c.amount) + '</span></div></div>';
-  }).join('') + '</div>' : '<div class="muted small">Подтверждённых апселлов за период пока нет.</div>';
+    var pctShare = totalMapRew ? Math.round(c.reward * 100 / totalMapRew) : 0;
+    var avgPerUps = c.count ? Math.round(c.reward / c.count) : 0;
+    var avgPerNight = c.nights ? Math.round(c.reward / c.nights) : 0;
+    var cDen = c.count + c.cancCount, cConv = cDen ? ' · конв. ' + Math.round(c.count * 100 / cDen) + '%' : '';
+    var pendNote = c.pendCount ? ' · ещё ' + c.pendCount + ' ож. (' + money(c.pendReward) + ')' : '';
+    return '<div class="ana-cat"><div class="ana-cat-h"><span><b>' + esc(c.name) + '</b> <span class="muted small">· ' + c.count + ' шт.' + (c.nights ? ' · ' + c.nights + ' ноч.' : '') + pendNote + '</span></span><b>' + money(c.reward) + '</b></div>' +
+      '<div class="ana-cat-bar"><i style="width:' + (c.reward ? Math.max(4, pctShare) : 0) + '%"></i></div>' +
+      '<div class="ana-cat-s"><span>доля ' + pctShare + '%' + (c.count ? ' · ср. ' + money(avgPerUps) : '') + (avgPerNight ? ' · ' + money(avgPerNight) + '/ночь' : '') + (upsTab === 'cats' ? cConv : '') + '</span><span>продаж на ' + money(c.amount) + '</span></div></div>';
+  }).join('') + '</div>' : '<div class="muted small">' + emptyUpsMsg + '</div>';
 
-  out += '<div class="grid g2">' +
-    '<div class="card"><div class="card-h"><div><h3>Апселлы по категориям</h3><div class="muted small">' + nConf + ' в расчёте' + (nPend ? ' · ' + nPend + ' ожидают' : '') + (nCanc ? ' · ' + nCanc + ' отмен.' : '') + '</div></div>' + convPill + '</div>' + catsBody + '</div>' +
-    box('a5', 'Отработанные часы', 'Обычные и праздничные часы по месяцам') +
-    '</div>';
+  out += '<div class="card"><div class="card-h"><div><h3>Аналитика апселлов по категориям</h3><div class="muted small">' + anaPeriodTitle() + ' · распределение по типам и категориям номеров</div></div>' +
+    '<div class="seg seg-sm">' + [['cats', 'По типам'], ['pairs', 'Связки номеров'], ['rooms', 'Новые номера']].map(function (o) { return '<button type="button" class="' + (upsTab === o[0] ? 'on' : '') + '" data-act="ana-ups-tab" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div></div>' +
+    '<div class="ana-ups-grid">' +
+    '<div class="ana-ups-mini"><div class="k">В расчёте</div><div class="v">' + money(catSum) + '</div><div class="s">' + nConf + ' ' + plural(nConf, 'апселл', 'апселла', 'апселлов') + '</div></div>' +
+    '<div class="ana-ups-mini"><div class="k">Ночей апселлов</div><div class="v">' + totUpsNights + '</div><div class="s">' + (totUpsNights ? 'ср. ' + money(Math.round(catSum / totUpsNights)) + '/ночь' : 'нет ночей') + '</div></div>' +
+    '<div class="ana-ups-mini"><div class="k">Конверсия</div><div class="v">' + (convPct == null ? '—' : convPct + '%') + '</div><div class="s">' + (convDenom ? nConf + ' подтв. · ' + nCanc + ' отмен.' : 'нет закрытых') + '</div></div>' +
+    '<div class="ana-ups-mini"><div class="k">В ожидании</div><div class="v">' + money(pendSum) + '</div><div class="s">' + nPend + ' шт.</div></div>' +
+    '</div>' + catsBody + '</div>';
 
-  queueBar('a5', labels, [{ label: 'Обычные', data: C.map(function (c) { return c.regularMin / 60; }), color: 's1' }, { label: 'Праздничные', data: C.map(function (c) { return c.holidayMin / 60; }), color: 's2' }], { hours: true, stacked: true });
+  out += box('a5', single ? 'Часы по дням месяца' : 'Отработанные часы', single ? 'Обычные и праздничные часы по числам' : 'Обычные и праздничные часы по месяцам');
+  queueBar('a5', ch5Labels, ch5Series, { hours: true, stacked: true });
 
-  var thisMonth = earnedMonth(curMonth()), lastMonth = earnedMonth(E.addMonths(curMonth(), -1));
+  var cmpBaseM = single ? months[0] : curMonth();
+  var thisMonth = earnedMonth(cmpBaseM), lastMonth = earnedMonth(E.addMonths(cmpBaseM, -1));
   var hasLastMonth = lastMonth.shiftCount || lastMonth.upsConfirmed || lastMonth.bonusTotal;
   var deltaNet = thisMonth.net - lastMonth.net;
-  out += '<div class="card"><div class="card-h"><div><h3>Сравнение с предыдущим месяцем</h3><div class="muted small">На руки · ' + mName(curMonth()) + ' и ' + mName(lastMonth.month) + '</div></div>' +
+  out += '<div class="card"><div class="card-h"><div><h3>Сравнение с предыдущим месяцем</h3><div class="muted small">На руки · ' + mName(cmpBaseM) + ' и ' + mName(lastMonth.month) + '</div></div>' +
     (hasLastMonth ? '<span class="pill ' + (deltaNet >= 0 ? 'good' : 'warn') + '">' + (deltaNet > 0 ? '+' : deltaNet < 0 ? '−' : '') + money(Math.abs(deltaNet)) + '</span>' : '') + '</div>' +
-    (hasLastMonth ? '<div class="cal-week"><span>Этот месяц</span><span class="muted small">' + thisMonth.shiftCount + ' ' + plural(thisMonth.shiftCount, 'смена', 'смены', 'смен') + ' · ' + money(thisMonth.upsConfirmedRaw) + ' апселлы</span><b>' + money(thisMonth.net) + '</b></div><div class="cal-week"><span>Предыдущий</span><span class="muted small">' + lastMonth.shiftCount + ' ' + plural(lastMonth.shiftCount, 'смена', 'смены', 'смен') + ' · ' + money(lastMonth.upsConfirmedRaw) + ' апселлы</span><b>' + money(lastMonth.net) + '</b></div>' : '<div class="muted small">Нет данных за предыдущий месяц — сравнение появится после внесения смен или апселлов.</div>') + '</div>';
+    (hasLastMonth ? '<div class="cal-week"><span>' + mName(cmpBaseM) + '</span><span class="muted small">' + thisMonth.shiftCount + ' ' + plural(thisMonth.shiftCount, 'смена', 'смены', 'смен') + ' · ' + money(thisMonth.upsConfirmedRaw) + ' апселлы</span><b>' + money(thisMonth.net) + '</b></div><div class="cal-week"><span>' + mName(lastMonth.month) + '</span><span class="muted small">' + lastMonth.shiftCount + ' ' + plural(lastMonth.shiftCount, 'смена', 'смены', 'смен') + ' · ' + money(lastMonth.upsConfirmedRaw) + ' апселлы</span><b>' + money(lastMonth.net) + '</b></div>' : '<div class="muted small">Нет данных за предыдущий месяц — сравнение появится после внесения смен или апселлов.</div>') + '</div>';
 
   // Итоги года
   var yrs = dataYears();
@@ -2390,8 +2605,9 @@ function vAnalytics() {
     '</div></div>';
 
   // Сравнение месяцев
-  var sel = S.ui.compare.filter(function (x) { return months.indexOf(x) >= 0; });
-  if (!sel.length) sel = months.slice(-2);
+  var cmpPool = single ? (function () { var o = []; for (var ci = 5; ci >= 0; ci--) o.push(E.addMonths(months[0], -ci)); return o; })() : months;
+  var sel = S.ui.compare.filter(function (x) { return cmpPool.indexOf(x) >= 0; });
+  if (!sel.length) sel = cmpPool.slice(-2);
   var SC = sel.map(earnedMonth);
   var metrics = [['Часы', function (c) { return c.totalMin; }, hrs], ['Смены', function (c) { return c.shiftCount; }, String], ['Праздничные часы', function (c) { return c.holidayMin; }, hrs],
     ['Базовая зарплата', function (c) { return c.base; }, money], ['Апселлы (всего)', function (c) { return c.upsConfirmedRaw; }, money], ['Апселлы (в расчёте)', function (c) { return c.upsConfirmed; }, money],
@@ -2399,7 +2615,7 @@ function vAnalytics() {
     ['Начислено', function (c) { return c.accrued; }, money], ['Налог', function (c) { return c.tax; }, money], ['На руки', function (c) { return c.net; }, money],
     ['Средняя за смену', function (c) { return c.shiftCount ? Math.round(c.base / c.shiftCount) : 0; }, money]];
   out += '<div class="card"><div class="card-h"><div><h3>Сравнение месяцев</h3><div class="muted small">Выберите до 4 месяцев</div></div></div><div class="chips" style="margin-bottom:14px">' +
-    months.slice().reverse().map(function (mm) { return '<button class="chip' + (sel.indexOf(mm) >= 0 ? ' on' : '') + '" data-act="cmp" data-m="' + mm + '">' + mName(mm) + '</button>'; }).join('') + '</div>' +
+    cmpPool.slice().reverse().map(function (mm) { return '<button class="chip' + (sel.indexOf(mm) >= 0 ? ' on' : '') + '" data-act="cmp" data-m="' + mm + '">' + mName(mm) + '</button>'; }).join('') + '</div>' +
     '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Показатель</th>' + sel.map(function (mm) { return '<th class="n">' + mName(mm) + '</th>'; }).join('') + (sel.length > 1 ? '<th class="n">Разница</th>' : '') + '</tr></thead><tbody>' +
     metrics.map(function (mt) {
       var vals = SC.map(mt[1]); var d = vals[vals.length - 1] - vals[0];
@@ -2618,8 +2834,10 @@ var ACTIONS = {
   'theme-cycle': function () { var cur = getTheme(), order = ['dark', 'light', 'auto']; setTheme(order[(order.indexOf(cur) + 1) % order.length]); },
   palette: function (el) { setPalette(el.getAttribute('data-v')); },
   confetti: function () { launchConfetti(); },
+  'month-summary': function () { openMonthSummary(S.ui.month); },
   ana: function (el) { S.ui.ana = el.getAttribute('data-v'); render(); },
   'ana-year': function (el) { S.ui.anaYear = el.getAttribute('data-v'); render(); },
+  'ana-ups-tab': function (el) { S.ui.anaUpsTab = el.getAttribute('data-v') || 'cats'; render(); },
   cmp: function (el) {
     var m = el.getAttribute('data-m'), months = anaMonths();
     var sel = S.ui.compare.filter(function (x) { return months.indexOf(x) >= 0; });
@@ -2988,6 +3206,7 @@ function openUpsell(u) {
     '<div class="full split-card" id="u-split-box"' + (initNights >= 2 ? '' : ' hidden') + '>' +
       '<div class="spread"><span class="lab">Перенести на следующий месяц (стык месяца)</span><b class="small"><span id="u-split-lbl">0</span> ноч.</b></div>' +
       '<div class="inline" style="gap:12px"><input type="range" id="u-split-r" min="0" max="' + Math.max(0, initNights - 1) + '" value="0" style="flex:1"><input class="inp sm" type="number" id="u-split-n" min="0" max="' + Math.max(0, initNights - 1) + '" value="0" style="width:74px;text-align:center"></div>' +
+      '<div id="u-split-auto-wrap"></div>' +
       '<div class="hint" id="u-split-info"></div>' +
     '</div>' +
     '<div class="field full"><label for="u-rf">Исходная категория номера</label><input class="inp sm" id="u-rf" maxlength="40" value="' + esc(u.roomFrom) + '" placeholder="выберите ниже или введите">' + roomChipsHtml('u-rf', u.roomFrom) + '</div>' +
@@ -3042,16 +3261,33 @@ function openUpsell(u) {
       var sp = parseInt($('#u-split-n', ov).value, 10) || 0;
       var pm = $('#u-pm', ov).value || ($('#u-date', ov).value || '').slice(0, 7) || curMonth();
       var nextPm = E.addMonths(pm, 1), curRew = man ? parseMoney($('#u-rew', ov).value) : auto;
+      var ciVal = $('#u-ci', ov).value, coVal = $('#u-co', ov).value;
+      var autoWrap = $('#u-split-auto-wrap', ov);
       if (n >= 2) {
+        var bd = monthNightBreakdown(ciVal, coVal);
+        if (bd.length >= 2) {
+          var firstM = bd[0].month, nextByDates = Math.min(n - 1, Math.max(0, n - bd[0].nights));
+          var needBtn = (pm !== firstM) || (sp !== nextByDates);
+          autoWrap.innerHTML = needBtn
+            ? '<button type="button" class="chip on" id="u-split-auto">По датам: ' + bd[0].nights + ' ноч. в ' + prepMonth(firstM) + ' + ' + nextByDates + ' далее</button>'
+            : '<div class="hint" style="color:var(--good)">Разбито автоматически по датам заезда и выезда</div>';
+          var ab = $('#u-split-auto', ov);
+          if (ab) ab.onclick = function () {
+            if (pm !== firstM) { $('#u-pm', ov).value = firstM; pmTouched = true; }
+            splitTouched = false;
+            syncSplitBounds(getNights(), nextByDates);
+            update();
+          };
+        } else { autoWrap.innerHTML = ''; }
         if (sp > 0 && amt != null && curRew != null) {
           var cN = n - sp, aC = Math.round(amt * cN / n), aN = amt - aC, rC = Math.round(curRew * cN / n), rN = curRew - rC;
           $('#u-split-info', ov).innerHTML = '<b>' + mName(pm) + ':</b> ' + cN + ' ноч. · ' + money(aC) + ' (ваши ' + money(rC) + ')<br><b>' + mName(nextPm) + ':</b> ' + sp + ' ноч. · ' + money(aN) + ' (ваши ' + money(rN) + ')';
         } else if (sp > 0) {
           $('#u-split-info', ov).textContent = mName(pm) + ': ' + (n - sp) + ' ноч. · ' + mName(nextPm) + ': ' + sp + ' ноч.';
         } else {
-          $('#u-split-info', ov).textContent = 'Все ' + n + ' ноч. останутся в ' + mName(pm).toLowerCase() + '. Двиньте ползунок, чтобы перекинуть часть на ' + mName(nextPm).toLowerCase() + '.';
+          $('#u-split-info', ov).textContent = 'Все ' + n + ' ноч. останутся в ' + prepMonth(pm) + '. Двиньте ползунок, чтобы перекинуть часть на ' + prepMonth(nextPm) + '.';
         }
-      }
+      } else { autoWrap.innerHTML = ''; }
       var b = $('#u-book', ov).value.trim().toLowerCase(), curCatId = $('#u-cat', ov).value;
       var dup = b && S.upsells.filter(function (x) { return x.id !== u.id && String(x.booking).toLowerCase() === b && (!u.splitGroup || x.splitGroup !== u.splitGroup); });
       var exactDup = dup && dup.some(function (x) { return x.categoryId === curCatId; });
@@ -3063,13 +3299,17 @@ function openUpsell(u) {
       if (dn) {
         $('#u-nights', ov).value = dn;
         var pm = $('#u-pm', ov).value || ($('#u-date', ov).value || '').slice(0, 7);
+        var bd = monthNightBreakdown(ci, co);
+        if (!pmTouched && !splitTouched && isNew && bd.length >= 2 && pm !== bd[0].month) {
+          pm = bd[0].month; $('#u-pm', ov).value = pm;
+        }
         if (!splitTouched) syncSplitBounds(dn, suggestNextMonthNights(ci, co, pm));
         update();
       }
     }
     $('#u-cat', ov).onchange = function () { var c = catById(this.value); rule = (!isNew && this.value === u.categoryId) ? { mode: u.ruleMode, value: u.ruleValue } : { mode: c.mode, value: c.value }; update(); };
-    $('#u-date', ov).oninput = function () { if (!pmTouched && this.value) $('#u-pm', ov).value = this.value.slice(0, 7); update(); };
-    $('#u-pm', ov).oninput = function () { pmTouched = true; update(); };
+    $('#u-date', ov).oninput = function () { if (!pmTouched && this.value) $('#u-pm', ov).value = this.value.slice(0, 7); onStayDates(); update(); };
+    $('#u-pm', ov).oninput = function () { pmTouched = true; if (!splitTouched) onStayDates(); else update(); };
     ['input', 'change'].forEach(function (ev) { $('#u-ci', ov).addEventListener(ev, onStayDates); $('#u-co', ov).addEventListener(ev, onStayDates); });
     $('#u-pernight', ov).addEventListener('input', function () { priceSrc = 'night'; update(); });
     $('#u-amt', ov).addEventListener('input', function () { priceSrc = 'total'; update(); });
