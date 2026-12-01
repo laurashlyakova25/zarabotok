@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Мой заработок</title>
 <meta name="description" content="Личный учёт смен, апселлов и зарплаты">
-<meta name="theme-color" content="#080B12" id="meta-theme-color">
+<meta name="theme-color" content="#090714" id="meta-theme-color">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -20,75 +20,75 @@
 <style>
 :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 body { margin: 0; } img { max-width: 100%; } [hidden] { display: none !important; }
-/* Layout: Нео-финтех / «Ночной неон» — glassmorphism, бирюзово-фиолетовые градиенты, переключатель темы */
+/* Layout: Нео-финтех / «Аметистовый неон» — glassmorphism, глубокие фиолетово-пурпурные градиенты, переключатель темы */
 :root {
-  --bg: #F3F6FA;
-  --bg-glow: radial-gradient(ellipse 80% 50% at 15% -10%, rgba(13, 148, 136, .11), transparent 60%), radial-gradient(ellipse 60% 45% at 92% 6%, rgba(124, 58, 237, .09), transparent 55%);
+  --bg: #F6F4FF;
+  --bg-glow: radial-gradient(ellipse 80% 50% at 15% -10%, rgba(147, 51, 234, .12), transparent 60%), radial-gradient(ellipse 60% 45% at 92% 6%, rgba(217, 70, 239, .10), transparent 55%);
   --surface: rgba(255, 255, 255, .86);
   --surface-solid: #FFFFFF;
-  --surface-2: rgba(15, 23, 42, .05);
-  --line: rgba(15, 23, 42, .08);
-  --fg: #0F172A;
-  --muted: #64748B;
-  --faint: #94A3B8;
-  --accent: #0D9488;
+  --surface-2: rgba(46, 16, 101, .05);
+  --line: rgba(76, 29, 149, .10);
+  --fg: #1E1436;
+  --muted: #6E628D;
+  --faint: #9E94B8;
+  --accent: #7C3AED;
   --accent-ink: #FFFFFF;
-  --accent-soft: rgba(13, 148, 136, .11);
-  --graphite: #0F172A;
-  --graphite-ink: #F8FAFC;
+  --accent-soft: rgba(124, 58, 237, .12);
+  --graphite: #1E1436;
+  --graphite-ink: #F5F3FF;
   --good: #059669; --good-soft: rgba(5, 150, 105, .12);
   --warn: #D97706; --warn-soft: rgba(217, 119, 6, .12);
   --bad: #E11D48; --bad-soft: rgba(225, 29, 72, .11);
-  --info: #0284C7; --info-soft: rgba(2, 132, 199, .12);
-  --s1: #0D9488; --s2: #7C3AED; --s3: #0284C7; --s4: #DB2777;
-  --shadow: 0 2px 6px rgba(15, 23, 42, .04), 0 12px 32px -12px rgba(15, 23, 42, .10), inset 0 1px 0 rgba(255, 255, 255, .7);
+  --info: #7C3AED; --info-soft: rgba(124, 58, 237, .11);
+  --s1: #7C3AED; --s2: #D946EF; --s3: #4F46E5; --s4: #E11D48;
+  --shadow: 0 2px 6px rgba(46, 16, 101, .05), 0 12px 32px -12px rgba(76, 29, 149, .12), inset 0 1px 0 rgba(255, 255, 255, .75);
   --ff-display: "Onest", -apple-system, "Segoe UI", system-ui, sans-serif;
   --ff-ui: "Onest", -apple-system, "Segoe UI", system-ui, sans-serif;
   --ff-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --r-lg: 20px; --r-md: 14px; --r-sm: 10px;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #080B12;
-  --bg-glow: radial-gradient(ellipse 85% 50% at 14% -8%, rgba(45, 212, 191, .16), transparent 60%), radial-gradient(ellipse 65% 45% at 90% 8%, rgba(139, 92, 246, .16), transparent 56%);
-  --surface: rgba(18, 24, 38, .74);
-  --surface-solid: #121826;
-  --surface-2: rgba(255, 255, 255, .06);
-  --line: rgba(255, 255, 255, .095);
-  --fg: #F1F5F9;
-  --muted: #94A3B8;
-  --faint: #64748B;
-  --accent: #2DD4BF;
-  --accent-ink: #042F2E;
-  --accent-soft: rgba(45, 212, 191, .14);
-  --graphite: #E2E8F0;
-  --graphite-ink: #0B101B;
+  --bg: #090714;
+  --bg-glow: radial-gradient(ellipse 85% 55% at 15% -10%, rgba(168, 85, 247, .24), transparent 60%), radial-gradient(ellipse 70% 50% at 92% 10%, rgba(236, 72, 153, .16), transparent 58%), radial-gradient(ellipse 60% 45% at 50% 105%, rgba(99, 102, 241, .14), transparent 55%);
+  --surface: rgba(21, 16, 40, .74);
+  --surface-solid: #151028;
+  --surface-2: rgba(233, 213, 255, .07);
+  --line: rgba(216, 180, 254, .12);
+  --fg: #F5F3FF;
+  --muted: #A79EC6;
+  --faint: #6D638E;
+  --accent: #B478FF;
+  --accent-ink: #16072B;
+  --accent-soft: rgba(180, 120, 255, .17);
+  --graphite: #EDE9FE;
+  --graphite-ink: #130B24;
   --good: #34D399; --good-soft: rgba(52, 211, 153, .14);
   --warn: #FBBF24; --warn-soft: rgba(251, 191, 36, .14);
   --bad: #FB7185; --bad-soft: rgba(251, 113, 133, .15);
-  --info: #38BDF8; --info-soft: rgba(56, 189, 248, .14);
-  --s1: #2DD4BF; --s2: #A78BFA; --s3: #38BDF8; --s4: #F472B6;
-  --shadow: 0 10px 34px -14px rgba(0, 0, 0, .72), inset 0 1px 0 rgba(255, 255, 255, .07); color-scheme: dark; } }
+  --info: #C084FC; --info-soft: rgba(192, 132, 252, .15);
+  --s1: #A855F7; --s2: #E879F9; --s3: #818CF8; --s4: #FB7185;
+  --shadow: 0 10px 36px -14px rgba(4, 2, 12, .78), inset 0 1px 0 rgba(233, 213, 255, .08); color-scheme: dark; } }
 :root[data-theme="dark"] {
-  --bg: #080B12;
-  --bg-glow: radial-gradient(ellipse 85% 50% at 14% -8%, rgba(45, 212, 191, .16), transparent 60%), radial-gradient(ellipse 65% 45% at 90% 8%, rgba(139, 92, 246, .16), transparent 56%);
-  --surface: rgba(18, 24, 38, .74);
-  --surface-solid: #121826;
-  --surface-2: rgba(255, 255, 255, .06);
-  --line: rgba(255, 255, 255, .095);
-  --fg: #F1F5F9;
-  --muted: #94A3B8;
-  --faint: #64748B;
-  --accent: #2DD4BF;
-  --accent-ink: #042F2E;
-  --accent-soft: rgba(45, 212, 191, .14);
-  --graphite: #E2E8F0;
-  --graphite-ink: #0B101B;
+  --bg: #090714;
+  --bg-glow: radial-gradient(ellipse 85% 55% at 15% -10%, rgba(168, 85, 247, .24), transparent 60%), radial-gradient(ellipse 70% 50% at 92% 10%, rgba(236, 72, 153, .16), transparent 58%), radial-gradient(ellipse 60% 45% at 50% 105%, rgba(99, 102, 241, .14), transparent 55%);
+  --surface: rgba(21, 16, 40, .74);
+  --surface-solid: #151028;
+  --surface-2: rgba(233, 213, 255, .07);
+  --line: rgba(216, 180, 254, .12);
+  --fg: #F5F3FF;
+  --muted: #A79EC6;
+  --faint: #6D638E;
+  --accent: #B478FF;
+  --accent-ink: #16072B;
+  --accent-soft: rgba(180, 120, 255, .17);
+  --graphite: #EDE9FE;
+  --graphite-ink: #130B24;
   --good: #34D399; --good-soft: rgba(52, 211, 153, .14);
   --warn: #FBBF24; --warn-soft: rgba(251, 191, 36, .14);
   --bad: #FB7185; --bad-soft: rgba(251, 113, 133, .15);
-  --info: #38BDF8; --info-soft: rgba(56, 189, 248, .14);
-  --s1: #2DD4BF; --s2: #A78BFA; --s3: #38BDF8; --s4: #F472B6;
-  --shadow: 0 10px 34px -14px rgba(0, 0, 0, .72), inset 0 1px 0 rgba(255, 255, 255, .07); color-scheme: dark; }
+  --info: #C084FC; --info-soft: rgba(192, 132, 252, .15);
+  --s1: #A855F7; --s2: #E879F9; --s3: #818CF8; --s4: #FB7185;
+  --shadow: 0 10px 36px -14px rgba(4, 2, 12, .78), inset 0 1px 0 rgba(233, 213, 255, .08); color-scheme: dark; }
 
 * { box-sizing: border-box; }
 html, body { min-height: 100%; }
@@ -153,7 +153,8 @@ a { color: var(--accent); }
 .monthsw { display: inline-flex; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px; }
 .monthsw button { width: 34px; height: 34px; border-radius: 50%; border: 0; background: none; cursor: pointer; display: grid; place-items: center; color: var(--muted); }
 .monthsw button:hover { background: var(--surface-2); color: var(--fg); }
-.monthsw .lbl { min-width: 128px; text-align: center; font-weight: 600; font-size: 14px; padding: 0 4px; cursor: pointer; border: 0; background: none; }
+.monthsw .lbl { min-width: 128px; width: auto; height: 34px; border-radius: 999px; text-align: center; font-weight: 600; font-size: 14px; padding: 0 12px; cursor: pointer; border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px; color: var(--fg); }
+.monthsw .lbl svg { width: 14px; height: 14px; color: var(--muted); flex: none; }
 
 /* ===== Кнопки ===== */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-weight: 600; font-size: 14px; white-space: nowrap; text-decoration: none; color: var(--fg); transition: background .15s, border-color .15s, transform .1s, box-shadow .15s; }
@@ -190,7 +191,7 @@ a { color: var(--accent); }
 .tile .k svg { width: 15px; height: 15px; }
 .tile .v { font-family: var(--ff-display); font-weight: 700; letter-spacing: -.02em; font-size: clamp(21px, 2.5vw, 25px); line-height: 1.12; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .tile .s { font-size: 12px; color: var(--muted); }
-.tile.hero { background: linear-gradient(135deg, #0D9488 0%, #4F46E5 62%, #7C3AED 100%); border-color: rgba(255,255,255,.16); color: #FFFFFF; box-shadow: 0 14px 36px -14px rgba(45, 212, 191, .35), 0 10px 26px -12px rgba(124, 58, 237, .35), inset 0 1px 0 rgba(255,255,255,.22); }
+.tile.hero { background: linear-gradient(135deg, #4C1D95 0%, #6D28D9 52%, #A21CAF 100%); border-color: rgba(233, 213, 255, .20); color: #FFFFFF; box-shadow: 0 14px 36px -14px rgba(168, 85, 247, .42), 0 10px 26px -12px rgba(192, 38, 211, .35), inset 0 1px 0 rgba(255,255,255,.22); }
 .tile.hero .k, .tile.hero .s { color: rgba(255, 255, 255, .75); }
 .tile.ink { background: var(--graphite); border-color: var(--graphite); color: var(--graphite-ink); }
 .tile.ink .k, .tile.ink .s { color: color-mix(in srgb, var(--graphite-ink) 70%, transparent); }
@@ -381,10 +382,10 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .linkbtn { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; font-size: inherit; font-weight: 600; text-decoration: underline; }
 .side-foot a { color: var(--accent); }
 
-/* ===== Главная: Нео-финтех / Ночной неон ===== */
-:root { --hero-bg: linear-gradient(135deg, #0D9488 0%, #0F766E 32%, #4F46E5 74%, #7C3AED 100%); --hero-ink: #FFFFFF; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --hero-bg: linear-gradient(135deg, rgba(13,148,136,.92) 0%, rgba(15,118,110,.88) 32%, rgba(79,70,229,.9) 74%, rgba(124,58,237,.92) 100%); --hero-ink: #FFFFFF; } }
-:root[data-theme="dark"] { --hero-bg: linear-gradient(135deg, rgba(13,148,136,.92) 0%, rgba(15,118,110,.88) 32%, rgba(79,70,229,.9) 74%, rgba(124,58,237,.92) 100%); --hero-ink: #FFFFFF; }
+/* ===== Главная: Нео-финтех / Аметистовый неон ===== */
+:root { --hero-bg: linear-gradient(135deg, #4C1D95 0%, #6D28D9 42%, #9333EA 76%, #C026D3 100%); --hero-ink: #FFFFFF; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --hero-bg: linear-gradient(135deg, rgba(59, 7, 100, .95) 0%, rgba(91, 33, 182, .92) 38%, rgba(126, 34, 206, .92) 74%, rgba(192, 38, 211, .90) 100%); --hero-ink: #FFFFFF; } }
+:root[data-theme="dark"] { --hero-bg: linear-gradient(135deg, rgba(59, 7, 100, .95) 0%, rgba(91, 33, 182, .92) 38%, rgba(126, 34, 206, .92) 74%, rgba(192, 38, 211, .90) 100%); --hero-ink: #FFFFFF; }
 .home { display: flex; flex-direction: column; gap: 18px; max-width: 960px; width: 100%; margin: 0 auto; }
 .home-top { display: flex; flex-direction: column; gap: 12px; }
 .home-greet { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 15px; }
@@ -396,9 +397,9 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .home-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .home-actions .btn { height: 38px; padding: 0 14px; }
 
-.hero { background: var(--hero-bg); color: var(--hero-ink); border-radius: 24px; padding: 24px 24px 22px; display: flex; flex-direction: column; gap: 8px; border: 1px solid rgba(255,255,255,.18); box-shadow: 0 20px 48px -16px rgba(45, 212, 191, .3), 0 14px 36px -14px rgba(124, 58, 237, .35), inset 0 1px 0 rgba(255,255,255,.25); position: relative; overflow: hidden; }
-.hero::before { content: ""; position: absolute; width: 280px; height: 280px; right: -80px; top: -120px; border-radius: 50%; background: radial-gradient(circle, rgba(244, 114, 182, .38), transparent 70%); pointer-events: none; }
-.hero::after { content: ""; position: absolute; width: 220px; height: 220px; left: -60px; bottom: -110px; border-radius: 50%; background: radial-gradient(circle, rgba(94, 234, 212, .32), transparent 70%); pointer-events: none; }
+.hero { background: var(--hero-bg); color: var(--hero-ink); border-radius: 24px; padding: 24px 24px 22px; display: flex; flex-direction: column; gap: 8px; border: 1px solid rgba(233, 213, 255, .20); box-shadow: 0 20px 50px -16px rgba(168, 85, 247, .40), 0 14px 36px -14px rgba(192, 38, 211, .34), inset 0 1px 0 rgba(255,255,255,.25); position: relative; overflow: hidden; }
+.hero::before { content: ""; position: absolute; width: 300px; height: 300px; right: -80px; top: -120px; border-radius: 50%; background: radial-gradient(circle, rgba(244, 114, 182, .42), transparent 70%); pointer-events: none; }
+.hero::after { content: ""; position: absolute; width: 240px; height: 240px; left: -60px; bottom: -110px; border-radius: 50%; background: radial-gradient(circle, rgba(192, 132, 252, .36), transparent 70%); pointer-events: none; }
 .hero > * { position: relative; z-index: 1; }
 .hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .hero-k { font-size: 13px; font-weight: 500; color: rgba(255,255,255,.78); }
@@ -408,7 +409,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .hpill.warn { background: rgba(251, 191, 36, .24); border-color: rgba(251, 191, 36, .35); color: #FEF3C7; }
 .hero-prog { margin-top: 6px; display: flex; flex-direction: column; gap: 5px; }
 .hero-prog-bar { height: 6px; border-radius: 999px; background: rgba(255,255,255,.16); overflow: hidden; }
-.hero-prog-bar > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #5EEAD4 0%, #F0ABFC 100%); box-shadow: 0 0 12px rgba(94, 234, 212, .6); transition: width .3s ease; }
+.hero-prog-bar > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #E9D5FF 0%, #F0ABFC 55%, #F472B6 100%); box-shadow: 0 0 14px rgba(240, 171, 252, .65); transition: width .3s ease; }
 .hero-prog-lbl { display: flex; justify-content: space-between; font-size: 11.5px; color: rgba(255,255,255,.76); font-variant-numeric: tabular-nums; }
 .hero-sub { display: flex; gap: 0; margin-top: 10px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.18); }
 .hero-sub > div { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
@@ -808,17 +809,25 @@ var RU_HOLIDAYS = function (y) { return [y + '-01-01', y + '-01-02', y + '-01-03
 function todayISO() { return E.toISO(new Date()); }
 function curMonth() { return todayISO().slice(0, 7); }
 
+var _autoMonth = curMonth();
 var S = {
   ready: false, loadErr: null, stale: false, cachedAt: null, userName: '',
   settings: null, periods: {}, log: [], shifts: [], upsells: [], payments: [], bonuses: [],
   pending: 0, syncErr: false,
   ui: {
-    view: 'home', month: curMonth(), shiftMode: 'list',
+    view: 'home', month: _autoMonth, shiftMode: 'list', upsScope: 'month',
     uf: { q: '', month: '', from: '', to: '', cat: '', status: '', sort: 'date-desc' },
     payScope: 'month', ana: '12', compare: [], exp: { range: 'month', from: '', to: '', sets: { shifts: true, upsells: true, bonuses: true, salary: true, payments: true } },
     logAll: false
   }
 };
+function syncAutoMonth() {
+  var nowM = curMonth();
+  if (nowM !== _autoMonth) {
+    if (S.ui.month === _autoMonth) S.ui.month = nowM;
+    _autoMonth = nowM;
+  }
+}
 
 /* ---------- утилиты ---------- */
 function $(s, r) { return (r || document).querySelector(s); }
@@ -1075,7 +1084,7 @@ function initCloud() {
   reload(true).then(function () { clearTimeout(timer); });
   setInterval(checkRemote, 30000);
   window.addEventListener('online', function () { checkRemote(); });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { checkRemote(); render(); } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { syncAutoMonth(); checkRemote(); render(); } });
   window.addEventListener('beforeunload', function (e) { if (S.pending) { e.preventDefault(); e.returnValue = ''; } });
 }
 
@@ -1142,7 +1151,7 @@ var ICONS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   edit: '<path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16z"/>',
   trash: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
-  chevL: '<path d="m14.5 6-6 6 6 6"/>', chevR: '<path d="m9.5 6 6 6-6 6"/>',
+  chevL: '<path d="m14.5 6-6 6 6 6"/>', chevR: '<path d="m9.5 6 6 6-6 6"/>', chevD: '<path d="m6 9 6 6 6-6"/>',
   cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   list: '<path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
@@ -1185,7 +1194,7 @@ function applyTheme(t) {
   if (t === 'dark' || t === 'light') root.setAttribute('data-theme', t);
   else root.removeAttribute('data-theme');
   var meta = document.getElementById('meta-theme-color');
-  if (meta) meta.setAttribute('content', resolvedTheme(t) === 'dark' ? '#080B12' : '#F4F7FA');
+  if (meta) meta.setAttribute('content', resolvedTheme(t) === 'dark' ? '#090714' : '#F6F4FF');
 }
 function setTheme(t) {
   if (t !== 'dark' && t !== 'light' && t !== 'auto') t = 'dark';
@@ -1297,8 +1306,42 @@ function vWelcome() {
 
 function monthSwitch() {
   return '<div class="monthsw"><button type="button" data-act="month" data-d="-1" aria-label="Предыдущий месяц">' + ic('chevL') + '</button>' +
-    '<button type="button" class="lbl" data-act="month-now" title="Текущий месяц">' + mName(S.ui.month) + '</button>' +
+    '<button type="button" class="lbl" data-act="month-pick" title="Выбрать месяц">' + mName(S.ui.month) + ic('chevD') + '</button>' +
     '<button type="button" data-act="month" data-d="1" aria-label="Следующий месяц">' + ic('chevR') + '</button></div>';
+}
+function openMonthPicker() {
+  var set = {}, nowM = curMonth();
+  [nowM, E.addMonths(nowM, -1), E.addMonths(nowM, 1), S.ui.month].forEach(function (m) { set[m] = true; });
+  (S.shifts || []).forEach(function (s) { if (s.date) set[s.date.slice(0, 7)] = true; });
+  (S.upsells || []).forEach(function (u) { if (u.date) set[upsellPayMonth(u)] = true; });
+  (S.bonuses || []).forEach(function (b) { if (b.month) set[b.month] = true; });
+  (S.payments || []).forEach(function (p) { if (p.month) set[p.month] = true; });
+  var months = Object.keys(set).sort(function (a, b) { return b.localeCompare(a); });
+  var html = mHead('Выбрать месяц') + '<div class="modal-b"><div class="stack" style="gap:8px">' +
+    months.map(function (m) {
+      var uCnt = (S.upsells || []).filter(function (u) { return upsellPayMonth(u) === m; }).length;
+      var sCnt = (S.shifts || []).filter(function (s) { return s.date && s.date.slice(0, 7) === m; }).length;
+      var sub = [];
+      if (sCnt) sub.push(sCnt + ' ' + plural(sCnt, 'смена', 'смены', 'смен'));
+      if (uCnt) sub.push(uCnt + ' ' + plural(uCnt, 'апселл', 'апселла', 'апселлов'));
+      if (m === nowM) sub.push('текущий');
+      var on = m === S.ui.month && (S.ui.view !== 'upsells' || S.ui.upsScope !== 'all');
+      return '<button type="button" class="btn' + (on ? ' pri' : '') + '" data-mp="' + m + '" style="justify-content:space-between;height:44px;border-radius:14px">' +
+        '<span>' + mName(m) + '</span>' +
+        '<span class="small" style="opacity:.82;font-weight:500">' + (sub.length ? sub.join(' · ') : 'пусто') + '</span></button>';
+    }).join('') +
+    '</div><div class="field" style="margin-top:4px"><label for="mp-any">Или любой другой месяц</label><div class="inline"><input class="inp sm" type="month" id="mp-any" value="' + S.ui.month + '" style="flex:1"><button type="button" class="btn sm" id="mp-go">Открыть</button></div></div></div>';
+  openModal(html, { narrow: true, onMount: function (ov) {
+    function pick(m) {
+      if (!m) return;
+      S.ui.month = m;
+      if (S.ui.view === 'upsells') S.ui.upsScope = 'month';
+      closeModal(ov);
+      render();
+    }
+    $$('[data-mp]', ov).forEach(function (b) { b.onclick = function () { pick(b.getAttribute('data-mp')); }; });
+    $('#mp-go', ov).onclick = function () { pick($('#mp-any', ov).value); };
+  } });
 }
 function tile(k, v, s, cls, icon) {
   return '<div class="tile ' + (cls || '') + '"><div class="k">' + (icon ? ic(icon) : '') + k + '</div><div class="v">' + v + '</div>' + (s ? '<div class="s">' + s + '</div>' : '') + '</div>';
@@ -1557,11 +1600,17 @@ function openShiftDetails(s) {
 }
 
 /* ===== Апселлы ===== */
+function upsellPayMonth(u) { return u.payMonth || E.monthOf(u.date); }
+function upsellsInScope() {
+  if (S.ui.upsScope === 'all') return S.upsells.slice();
+  var m = S.ui.month;
+  return S.upsells.filter(function (u) { return upsellPayMonth(u) === m; });
+}
 function filteredUpsells() {
-  var f = S.ui.uf, q = f.q.trim().toLowerCase();
-  var list = S.upsells.filter(function (u) {
+  var f = S.ui.uf, q = f.q.trim().toLowerCase(), allScope = S.ui.upsScope === 'all';
+  var list = upsellsInScope().filter(function (u) {
     if (q && String(u.booking || '').toLowerCase().indexOf(q) < 0) return false;
-    if (f.month && u.date.slice(0, 7) !== f.month) return false;
+    if (allScope && f.month && u.date.slice(0, 7) !== f.month && upsellPayMonth(u) !== f.month) return false;
     if (f.from && u.date < f.from) return false;
     if (f.to && u.date > f.to) return false;
     if (f.cat && u.categoryId !== f.cat) return false;
@@ -1579,35 +1628,40 @@ function filteredUpsells() {
   return list.sort(sorters[f.sort] || sorters['date-desc']);
 }
 function vUpsells() {
-  var f = S.ui.uf, list = filteredUpsells();
+  var f = S.ui.uf, allScope = S.ui.upsScope === 'all', m = S.ui.month;
+  var scopeList = upsellsInScope(), list = filteredUpsells();
   var cats = S.settings.categories || [];
-  var allPending = S.upsells.filter(function (u) { return u.status === 'pending'; }).length;
-  var allEarned = S.upsells.filter(function (u) { return u.status === 'confirmed' || u.status === 'accrued'; }).length;
-  var salaryMonth = f.month || curMonth();
-  var secondPay = S.upsells.filter(function (u) { return (u.payMonth || E.monthOf(u.date)) === salaryMonth && (u.status === 'confirmed' || u.status === 'accrued'); });
+  var allPending = scopeList.filter(function (u) { return u.status === 'pending'; }).length;
+  var allEarned = scopeList.filter(function (u) { return u.status === 'confirmed' || u.status === 'accrued'; }).length;
+  var salaryMonth = allScope ? (f.month || m) : m;
+  var secondPay = S.upsells.filter(function (u) { return upsellPayMonth(u) === salaryMonth && (u.status === 'confirmed' || u.status === 'accrued'); });
   var secondPayTotal = secondPay.reduce(function (sum, u) { return sum + (u.reward | 0); }, 0);
   var cap = upsellCap();
   var secondPayCounted = (cap > 0 && secondPayTotal > cap) ? cap : secondPayTotal;
   var secondPayOver = Math.max(0, secondPayTotal - secondPayCounted);
   var conf = 0, pend = 0, amt = 0, nPend = 0;
   list.forEach(function (u) { if (u.status === 'confirmed' || u.status === 'accrued') conf += u.reward | 0; if (u.status === 'pending') { pend += u.reward | 0; nPend++; } if (u.status !== 'cancelled') amt += u.amount | 0; });
-  var filtered = f.q || f.month || f.from || f.to || f.cat || f.status;
-  var out = '<div class="head"><div class="head-l"><div class="eyebrow">Апселлы</div><h1>Журнал апселлов</h1></div><div class="head-r"><button class="btn pri" data-act="ups-new">' + ic('plus') + 'Добавить апселл</button></div></div>';
-  out += '<div class="grid g4">' + tile(filtered ? 'Найдено' : 'Всего записей', String(list.length), filtered ? 'с учётом фильтров' : 'за всё время') + tile('Подтверждённое вознаграждение', money(conf), 'полная сумма (без учёта лимита)', 'hero') +
-    tile('Ожидают подтверждения', money(pend), nPend + ' ' + plural(nPend, 'запись', 'записи', 'записей') + ' · не входят в зарплату') + tile('Сумма апселлов', money(amt), 'без отменённых') + '</div>';
+  var filtered = f.q || (allScope && f.month) || f.from || f.to || f.cat || f.status;
+  var scopeNote = allScope ? 'за всё время' : 'за ' + mName(m).toLowerCase();
+  var out = '<div class="head"><div class="head-l"><div class="eyebrow">Апселлы</div><h1>' + (allScope ? 'Журнал апселлов' : 'Апселлы за ' + mName(m).toLowerCase()) + '</h1></div><div class="head-r">' +
+    monthSwitch() +
+    '<div class="seg"><button type="button" class="' + (!allScope ? 'on' : '') + '" data-act="ups-scope" data-v="month">За месяц</button><button type="button" class="' + (allScope ? 'on' : '') + '" data-act="ups-scope" data-v="all">За всё время</button></div>' +
+    '<button class="btn pri" data-act="ups-new">' + ic('plus') + 'Добавить апселл</button></div></div>';
+  out += '<div class="grid g4">' + tile(filtered ? 'Найдено' : 'Записей', String(list.length), filtered ? 'с учётом фильтров' : scopeNote) + tile('Подтверждённое вознаграждение', money(conf), 'полная сумма (без учёта лимита)', 'hero') +
+    tile('Ожидают подтверждения', money(pend), nPend + ' ' + plural(nPend, 'запись', 'записи', 'записей') + ' · не входят в зарплату') + tile('Сумма апселлов', money(amt), 'без отменённых · ' + scopeNote) + '</div>';
   var capNote = secondPayOver > 0
     ? '<div class="note warn" style="justify-content:space-between;align-items:center;margin-bottom:14px"><span><b>Превышен лимит апселлов (' + money(cap) + ') за ' + mName(salaryMonth).toLowerCase() + ':</b> всего подтверждено ' + money(secondPayTotal) + ', в зарплату войдёт ' + money(secondPayCounted) + ' (сверх лимита ' + money(secondPayOver) + ')</span><b>' + money(secondPayTotal) + '</b></div>'
     : '<div class="note info" style="justify-content:space-between;align-items:center;margin-bottom:14px"><span>Во вторую выплату за ' + mName(salaryMonth).toLowerCase() + ' войдёт ' + secondPay.length + ' ' + plural(secondPay.length, 'подтверждённый апселл', 'подтверждённых апселла', 'подтверждённых апселлов') + (cap > 0 ? ' · до лимита ' + money(cap) + ' осталось ' + money(cap - secondPayTotal) : '') + '</span><b>' + money(secondPayTotal) + '</b></div>';
   out += '<div class="card">' + capNote + '<div class="seg ups-quick" aria-label="Быстрый фильтр апселлов">' +
-    [['', 'Все'], ['pending', 'Ждут подтверждения · ' + allPending], ['earned', 'Уже в зарплате · ' + allEarned]].map(function (o) { return '<button type="button" class="' + (f.status === o[0] ? 'on' : '') + '" data-act="ups-quick-status" data-status="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div><div class="toolbar" style="margin-bottom:14px"><div class="search">' + ic('search') + '<input class="inp" id="uf-q" placeholder="Номер бронирования" value="' + esc(f.q) + '" data-uf="q" autocomplete="off"></div>' +
-    '<input class="inp sm" type="month" id="uf-month" value="' + (f.month || '') + '" data-uf="month" aria-label="Месяц оформления" title="Месяц оформления">' +
+    [['', 'Все · ' + scopeList.length], ['pending', 'Ждут подтверждения · ' + allPending], ['earned', 'Уже в зарплате · ' + allEarned]].map(function (o) { return '<button type="button" class="' + (f.status === o[0] ? 'on' : '') + '" data-act="ups-quick-status" data-status="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div><div class="toolbar" style="margin-bottom:14px"><div class="search">' + ic('search') + '<input class="inp" id="uf-q" placeholder="Номер бронирования" value="' + esc(f.q) + '" data-uf="q" autocomplete="off"></div>' +
+    (allScope ? '<input class="inp sm" type="month" id="uf-month" value="' + (f.month || '') + '" data-uf="month" aria-label="Месяц оформления" title="Месяц оформления">' : '') +
     '<input class="inp sm" type="date" id="uf-from" value="' + f.from + '" data-uf="from" aria-label="Дата с" title="Дата с">' +
     '<input class="inp sm" type="date" id="uf-to" value="' + f.to + '" data-uf="to" aria-label="Дата по" title="Дата по">' +
     '<select class="inp sm" id="uf-cat" data-uf="cat" aria-label="Тип"><option value="">Все типы</option>' + cats.map(function (c) { return '<option value="' + c.id + '"' + (f.cat === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select>' +
     '<select class="inp sm" id="uf-status" data-uf="status" aria-label="Статус"><option value="">Все статусы</option><option value="earned"' + (f.status === 'earned' ? ' selected' : '') + '>Уже в зарплате</option>' + Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (f.status === k ? ' selected' : '') + '>' + STATUS[k].l + '</option>'; }).join('') + '</select>' +
     '<select class="inp sm" id="uf-sort" data-uf="sort" aria-label="Сортировка">' + [['date-desc', 'Сначала новые'], ['date-asc', 'Сначала старые'], ['reward-desc', 'По вознаграждению'], ['amount-desc', 'По сумме апселла'], ['booking', 'По номеру брони']].map(function (o) { return '<option value="' + o[0] + '"' + (f.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
     (filtered ? '<button class="btn sm ghost" data-act="uf-reset">Сбросить</button>' : '') + '</div>' +
-    (list.length ? '<div class="rows">' + list.map(upsRow).join('') + '</div>' : emptyBox('tag', filtered ? 'По этим условиям ничего не найдено' : 'Добавьте первый апселл — номер бронирования, тип и сумму', filtered ? '' : '<button class="btn sm pri" data-act="ups-new">' + ic('plus') + 'Добавить апселл</button>')) + '</div>';
+    (list.length ? '<div class="rows">' + list.map(upsRow).join('') + '</div>' : emptyBox('tag', filtered ? 'По этим условиям ничего не найдено' : (allScope ? 'Добавьте первый апселл — номер бронирования, тип и сумму' : 'За ' + mName(m).toLowerCase() + ' апселлов пока нет'), filtered ? '' : '<button class="btn sm pri" data-act="ups-new">' + ic('plus') + 'Добавить апселл</button>')) + '</div>';
   return out;
 }
 function upsRow(u) {
@@ -1998,7 +2052,7 @@ function vConfig() {
 
 /* ===== Маршрутизация и события ===== */
 var VIEWS = ['home', 'shifts', 'upsells', 'salary', 'payments', 'analytics', 'export', 'config', 'more'];
-function route() { var h = (location.hash || '').replace('#', ''); S.ui.view = VIEWS.indexOf(h) >= 0 ? h : 'home'; if (S.ui.view === 'export' && S.ready && hasGas()) loadBackupInfo(); render(); window.scrollTo(0, 0); }
+function route() { syncAutoMonth(); var h = (location.hash || '').replace('#', ''); S.ui.view = VIEWS.indexOf(h) >= 0 ? h : 'home'; if (S.ui.view === 'export' && S.ready && hasGas()) loadBackupInfo(); render(); window.scrollTo(0, 0); }
 window.addEventListener('hashchange', route);
 function navTo(v) {
   if (VIEWS.indexOf(v) < 0) v = 'home';
@@ -2037,8 +2091,9 @@ document.addEventListener('submit', function (e) {
 });
 
 var ACTIONS = {
-  month: function (el) { S.ui.month = E.addMonths(S.ui.month, +el.getAttribute('data-d')); render(); },
-  'month-now': function () { S.ui.month = curMonth(); render(); },
+  month: function (el) { S.ui.month = E.addMonths(S.ui.month, +el.getAttribute('data-d')); if (S.ui.view === 'upsells') S.ui.upsScope = 'month'; render(); },
+  'month-now': function () { S.ui.month = curMonth(); if (S.ui.view === 'upsells') S.ui.upsScope = 'month'; render(); },
+  'month-pick': function () { openMonthPicker(); },
   'home-chart': function (el) { S.ui.homeChart = el.getAttribute('data-v'); render(); },
   'shift-new': function () { openShift(null, defaultShiftDate()); },
   'shift-edit': function (el, id) { openShift(S.shifts.filter(function (s) { return s.id === id; })[0]); },
@@ -2046,6 +2101,7 @@ var ACTIONS = {
   'shift-done': function (el, id) { var s = S.shifts.filter(function (x) { return x.id === id; })[0]; if (s) openShift(s, null, true); },
   'shift-mode': function (el) { S.ui.shiftMode = el.getAttribute('data-m'); render(); },
   'ups-quick-status': function (el) { S.ui.uf.status = el.getAttribute('data-status') || ''; render(); },
+  'ups-scope': function (el) { S.ui.upsScope = el.getAttribute('data-v') === 'all' ? 'all' : 'month'; render(); },
   'cal-day': function (el, id, e) {
     var sh = e.target.closest('.sh');
     if (sh) { var s = S.shifts.filter(function (x) { return x.id === sh.getAttribute('data-id'); })[0]; if (s) return openShiftDetails(s); }
