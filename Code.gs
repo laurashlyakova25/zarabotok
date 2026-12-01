@@ -200,7 +200,15 @@
     (state.bonuses || []).forEach(function (b) {
       if (b.month === month && (+b.half) === half) { bonuses.push(b); bonusTotal += b.amount | 0; }
     });
-    var net = accrued - tax + bonusTotal;
+    var leavePay = 0;
+    (state.dayNotes || []).forEach(function (d) {
+      if (d.date >= range.from && d.date <= range.to && (d.pay | 0) > 0) leavePay += d.pay | 0;
+    });
+    var tipsTotal = 0;
+    (state.tips || []).forEach(function (tp) {
+      if (tp.date >= range.from && tp.date <= range.to && (tp.amount | 0) > 0) tipsTotal += tp.amount | 0;
+    });
+    var net = accrued - tax + bonusTotal + leavePay;
 
     return {
       key: key, month: month, half: half, from: range.from, to: range.to,
@@ -213,6 +221,7 @@
       upsPending: upsPending, upsCountConfirmed: upsCountConfirmed,
       upsCountPending: upsCountPending, upsCancelled: upsCancelled,
       bonuses: bonuses, bonusTotal: bonusTotal, bonusCount: bonuses.length,
+      leavePay: leavePay, tipsTotal: tipsTotal,
       accrued: accrued, taxRate: taxRate, taxSource: taxSource, taxCalc: taxCalc,
       taxManual: manual, tax: tax, net: net
     };
@@ -222,10 +231,10 @@
     var p1 = computePeriod(state, month, 1), p2 = computePeriod(state, month, 2);
     var keys = ['regularMin', 'holidayMin', 'totalMin', 'regularPay', 'holidayPay', 'base',
       'upsConfirmed', 'upsConfirmedRaw', 'upsOverLimit', 'upsPending', 'upsCountConfirmed', 'upsCountPending',
-      'bonusTotal', 'bonusCount', 'accrued', 'tax', 'shiftCount', 'plannedCount', 'plannedMin', 'plannedPay'];
+      'bonusTotal', 'bonusCount', 'leavePay', 'tipsTotal', 'accrued', 'tax', 'shiftCount', 'plannedCount', 'plannedMin', 'plannedPay'];
     var t = { month: month, p1: p1, p2: p2, upsCap: p2.upsCap, workedShifts: p1.workedShifts.concat(p2.workedShifts) };
     keys.forEach(function (k) { t[k] = p1[k] + p2[k]; });
-    t.net = t.accrued - t.tax + t.bonusTotal; // налог вычитается один раз; премии чистыми
+    t.net = t.accrued - t.tax + t.bonusTotal + t.leavePay; // премии и отпуск/больничные чистыми
     return t;
   }
 
@@ -263,7 +272,7 @@
 var APP_TITLE = 'Мой заработок';
 var BACKUP_FOLDER = 'Мой заработок — резервные копии';
 var EXPORT_FOLDER = 'Мой заработок — экспорт';
-var SCHEMA_VERSION = '6';
+var SCHEMA_VERSION = '7';
 var KEEP_AUTO_BACKUPS = 30;
 
 var SHIFT_STATUS_RU = { planned: 'Запланирована', inprogress: 'В процессе', done: 'Отработана' };
@@ -271,6 +280,8 @@ var TYPE_RU = { regular: 'Обычная', holiday: 'Праздничная', pa
 var STATUS_RU = { pending: 'Ожидает подтверждения', confirmed: 'Подтверждён', accrued: 'Начислен', cancelled: 'Отменён' };
 var MODE_RU = { percent: 'Процент от суммы', fixed: 'Фиксированная сумма' };
 var PAY_RU = { none: 'Нет начислений', unpaid: 'Не выплачено', partial: 'Выплачено частично', paid: 'Выплачено', over: 'Переплата' };
+var TIP_KIND_RU = { tips: 'Чаевые', cash: 'Подработка (кэш)' };
+var DAY_KIND_RU = { note: 'Заметка', vacation: 'Отпуск', sick: 'Больничный', off: 'Выходной / отгул' };
 
 function col(key, title, kind, opt) { var c = { key: key, title: title, kind: kind }; if (opt) for (var k in opt) c[k] = opt[k]; return c; }
 function rub(k) { return Math.round(k) / 100; }
@@ -289,7 +300,7 @@ var SCHEMA = {
     col('comment', 'Комментарий', 'text', { w: 220 }), col('createdAt', 'Создано', 'ts'), col('updatedAt', 'Изменено', 'ts'),
     // новые колонки добавлены в конец — старые строки остаются на своих местах
     col('status', 'Статус смены', 'enum', { map: SHIFT_STATUS_RU, w: 130 }), col('plannedStart', 'План: начало', 'text', { w: 90 }), col('plannedEnd', 'План: окончание', 'text', { w: 100 }),
-    col('plannedBreakMin', 'План: перерыв, мин', 'int'), col('confirmedAt', 'Подтверждена', 'ts')] },
+    col('plannedBreakMin', 'План: перерыв, мин', 'int'), col('confirmedAt', 'Подтверждена', 'ts'), col('extra', 'Подработка', 'bool')] },
   upsells: { sheet: 'Апселлы', width: 120, cols: [
     col('id', 'ID', 'text', { w: 90 }), col('booking', 'Номер бронирования', 'text', { w: 150 }), col('date', 'Дата апселла', 'text'), col('payMonth', 'В зарплате за месяц', 'text'),
     col('categoryId', 'ID категории', 'text', { w: 90 }), col('categoryName', 'Тип апселла', 'text', { w: 170 }), col('amount', 'Сумма апселла, ₽', 'money'),
@@ -307,6 +318,14 @@ var SCHEMA = {
     col('id', 'ID', 'text', { w: 90 }), col('month', 'Расчётный месяц', 'text'), col('half', 'Половина месяца', 'int'),
     col('title', 'Название', 'text', { w: 200 }), col('amount', 'Сумма (чистыми), ₽', 'money'),
     col('comment', 'Комментарий', 'text', { w: 220 }), col('createdAt', 'Создано', 'ts'), col('updatedAt', 'Изменено', 'ts')] },
+  tips: { sheet: 'Чаевые и кэш', width: 120, cols: [
+    col('id', 'ID', 'text', { w: 90 }), col('date', 'Дата', 'text'), col('kind', 'Тип', 'enum', { map: TIP_KIND_RU, w: 140 }),
+    col('amount', 'Сумма, ₽', 'money'), col('comment', 'Комментарий', 'text', { w: 220 }),
+    col('createdAt', 'Создано', 'ts'), col('updatedAt', 'Изменено', 'ts')] },
+  dayNotes: { sheet: 'Отметки календаря', width: 120, cols: [
+    col('id', 'ID', 'text', { w: 90 }), col('date', 'Дата', 'text'), col('kind', 'Отметка дня', 'enum', { map: DAY_KIND_RU, w: 150 }),
+    col('pay', 'Начисление (на руки), ₽', 'money'), col('note', 'Заметка', 'text', { w: 240 }),
+    col('createdAt', 'Создано', 'ts'), col('updatedAt', 'Изменено', 'ts')] },
   hourlyRates: { sheet: 'История почасовых ставок', width: 140, cols: [col('id', 'ID', 'text', { w: 90 }), col('from', 'Действует с', 'text'), col('value', 'Ставка, ₽/ч', 'money'), col('createdAt', 'Добавлено', 'ts')] },
   taxRates: { sheet: 'История налоговых ставок', width: 140, cols: [col('id', 'ID', 'text', { w: 90 }), col('from', 'Действует с', 'text'), col('value', 'Ставка налога, %', 'num'), col('createdAt', 'Добавлено', 'ts')] },
   holidayCoefs: { sheet: 'История коэффициентов', width: 140, cols: [col('id', 'ID', 'text', { w: 90 }), col('from', 'Действует с', 'text'), col('value', 'Праздничный коэффициент', 'num'), col('createdAt', 'Добавлено', 'ts')] },
@@ -321,7 +340,8 @@ var SCHEMA = {
     col('payStatus', 'Статус выплаты', 'text', { w: 150 }), col('closed', 'Период закрыт', 'bool'), col('closedAt', 'Закрыт', 'ts'),
     col('taxRateSnap', 'Зафиксированная ставка, %', 'num'), col('taxRateOverride', 'Ставка для периода, %', 'num'), col('taxManual', 'Фактический налог вручную, ₽', 'money'),
     col('upsConfirmedRaw', 'Апселлы всего (без лимита), ₽', 'money'), col('upsOverLimit', 'Сверх лимита апселлов, ₽', 'money'), col('bonusTotal', 'Премии (чистыми), ₽', 'money'),
-    col('upsCapSnap', 'Зафиксированный лимит апселлов, ₽', 'money'), col('updatedAt', 'Пересчитано', 'ts')] },
+    col('upsCapSnap', 'Зафиксированный лимит апселлов, ₽', 'money'), col('updatedAt', 'Пересчитано', 'ts'),
+    col('leavePay', 'Отпуск и больничные, ₽', 'money'), col('tipsTotal', 'Чаевые и кэш, ₽', 'money')] },
   log: { sheet: 'История изменений', width: 160, cols: [col('at', 'Время', 'ts'), col('text', 'Действие', 'text', { w: 620 })] }
 };
 var SETTINGS_SHEET = 'Настройки';
@@ -332,7 +352,7 @@ var SETTINGS_KEYS = [
   ['scheduleType', 'График смен (2/2, 5/2)', 'text'], ['scheduleAnchor', 'Опорная дата графика', 'text'], ['shiftTemplatesJson', 'Шаблоны смен (JSON)', 'text'],
   ['autoBackup', 'Ежедневная резервная копия', 'bool'], ['lastBackupAt', 'Последняя резервная копия', 'ts'],
   ['version', 'Версия данных', 'int'], ['createdAt', 'Создано', 'ts'], ['updatedAt', 'Изменено', 'ts']];
-var SHEET_ORDER = ['shifts', 'upsells', 'bonuses', SETTINGS_SHEET, 'hourlyRates', 'taxRates', 'payments', 'periods', 'log', 'categories', 'holidayCoefs', 'holidays'];
+var SHEET_ORDER = ['shifts', 'upsells', 'bonuses', 'tips', 'dayNotes', SETTINGS_SHEET, 'hourlyRates', 'taxRates', 'payments', 'periods', 'log', 'categories', 'holidayCoefs', 'holidays'];
 
 /* ---------- Web App ---------- */
 function doGet() {
@@ -544,7 +564,7 @@ function loadState_() {
     if (p.upsCapSnap != null) m.upsCapSnap = p.upsCapSnap;
     if (Object.keys(m).length) periods[p.key] = m;
   });
-  return { settings: settings, periods: periods, shifts: readKind_('shifts'), upsells: readKind_('upsells'), payments: readKind_('payments'), bonuses: readKind_('bonuses') };
+  return { settings: settings, periods: periods, shifts: readKind_('shifts'), upsells: readKind_('upsells'), payments: readKind_('payments'), bonuses: readKind_('bonuses'), tips: readKind_('tips'), dayNotes: readKind_('dayNotes') };
 }
 function readLog_(limit) {
   var sh = sheetOf_('log'), n = sh.getLastRow() - 1; if (n < 1) return [];
@@ -586,7 +606,7 @@ function migrateShiftStatuses_() {
 }
 
 /* ---------- Изменения ---------- */
-var ITEM_KINDS = { shifts: 1, upsells: 1, payments: 1, bonuses: 1 };
+var ITEM_KINDS = { shifts: 1, upsells: 1, payments: 1, bonuses: 1, tips: 1, dayNotes: 1 };
 function apply_(opsJson) {
   var ops = typeof opsJson === 'string' ? JSON.parse(opsJson) : opsJson;
   ensureSheets_();
@@ -621,6 +641,8 @@ function validateItem_(kind, o) {
   if (kind === 'upsells' && (!o.booking || !isoRe.test(o.date))) throw new Error('Нужны номер бронирования и дата апселла');
   if (kind === 'payments' && (!isoRe.test(o.receivedDate) || !(o.amount > 0))) throw new Error('Нужны дата и сумма выплаты');
   if (kind === 'bonuses' && (!o.title || !/^\d{4}-\d{2}$/.test(o.month) || (+o.half !== 1 && +o.half !== 2) || !(o.amount > 0))) throw new Error('Нужны название, период и сумма премии');
+  if (kind === 'tips' && (!isoRe.test(o.date) || !(o.amount > 0))) throw new Error('Нужны дата и сумма чаевых');
+  if (kind === 'dayNotes' && (!isoRe.test(o.date) || (o.kind && !DAY_KIND_RU[o.kind]))) throw new Error('Нужна дата отметки календаря');
 }
 function writeSettings_(s) {
   var old = readSettingsKV_();
@@ -656,20 +678,23 @@ function recalc_() {
   st.upsells.forEach(function (u) { months.push(u.payMonth || u.date.slice(0, 7)); });
   st.payments.forEach(function (p) { months.push(p.month); });
   st.bonuses.forEach(function (b) { months.push(b.month); });
+  st.tips.forEach(function (tp) { months.push(tp.date.slice(0, 7)); });
+  st.dayNotes.forEach(function (dn) { months.push(dn.date.slice(0, 7)); });
   Object.keys(st.periods).forEach(function (k) { months.push(k.slice(0, 7)); });
   months.sort();
   var rows = [], now = Date.now();
   for (var m = months[0], guard = 0; m <= months[months.length - 1] && guard < 240; m = Engine.addMonths(m, 1), guard++) {
     [1, 2].forEach(function (h) {
       var p = Engine.computePeriod(st, m, h), ps = Engine.paymentSummary(st, m, h), meta = st.periods[p.key] || {};
-      var hasData = p.totalMin || p.upsells.length || p.bonuses.length || ps.received || Object.keys(meta).length || m === today;
+      var hasData = p.totalMin || p.upsells.length || p.bonuses.length || p.leavePay || p.tipsTotal || ps.received || Object.keys(meta).length || m === today;
       if (!hasData) return;
       rows.push({ key: p.key, month: m, halfName: h === 1 ? 'Первая половина' : 'Вторая половина', from: p.from, to: p.to,
         regularH: p.regularMin / 60, holidayH: p.holidayMin / 60, regularPay: p.regularPay, holidayPay: p.holidayPay, base: p.base,
         upsConfirmed: p.upsConfirmed, upsPending: p.upsPending, accrued: p.accrued, taxRate: p.taxRate, tax: p.tax, net: p.net,
         received: ps.received, diff: ps.diff, payStatus: PAY_RU[ps.status], closed: !!meta.closed, closedAt: meta.closedAt || null,
         taxRateSnap: meta.taxRateSnap, taxRateOverride: meta.taxRateOverride, taxManual: meta.taxManual,
-        upsConfirmedRaw: p.upsConfirmedRaw, upsOverLimit: p.upsOverLimit, bonusTotal: p.bonusTotal, upsCapSnap: meta.upsCapSnap, updatedAt: now });
+        upsConfirmedRaw: p.upsConfirmedRaw, upsOverLimit: p.upsOverLimit, bonusTotal: p.bonusTotal, upsCapSnap: meta.upsCapSnap, updatedAt: now,
+        leavePay: p.leavePay, tipsTotal: p.tipsTotal });
     });
   }
   writeAll_('periods', rows);
@@ -686,7 +711,7 @@ function exportAll_() {
   var st = loadState_();
   st.log = readLog_(100000);
   return JSON.stringify({ format: 'salary-tracker-backup', version: 2, source: 'google-sheets', exportedAt: new Date().toISOString(),
-    settings: st.settings, periods: st.periods, log: st.log, shifts: st.shifts, upsells: st.upsells, payments: st.payments, bonuses: st.bonuses });
+    settings: st.settings, periods: st.periods, log: st.log, shifts: st.shifts, upsells: st.upsells, payments: st.payments, bonuses: st.bonuses, tips: st.tips, dayNotes: st.dayNotes });
 }
 function backupNow_(reason) {
   var f = folder_(BACKUP_FOLDER), name = APP_TITLE + ' — ' + (reason === 'auto' ? 'автокопия ' : 'копия ') + stamp_();
@@ -726,7 +751,7 @@ function restoreAll_(json, mode) {
   try {
     var cur = loadState_();
     writeSettings_(b.settings);
-    ['shifts', 'upsells', 'payments', 'bonuses'].forEach(function (k) {
+    ['shifts', 'upsells', 'payments', 'bonuses', 'tips', 'dayNotes'].forEach(function (k) {
       var incoming = (b[k] || []).filter(function (x) { return x && x.id; });
       var list = incoming;
       if (mode !== 'replace') { var ids = {}; incoming.forEach(function (x) { ids[x.id] = 1; }); list = cur[k].filter(function (x) { return !ids[x.id]; }).concat(incoming); }

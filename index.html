@@ -308,6 +308,13 @@ textarea.inp { height: auto; min-height: 76px; padding: 10px 13px; resize: verti
 .cal .day.split { border-top: 3px solid var(--graphite); }
 .cal .day.expected { border-style: dashed; border-color: color-mix(in srgb, var(--accent) 42%, var(--line)); }
 .cal .cal-exp { font-size: 10px; color: var(--accent); opacity: .75; margin-top: auto; }
+.cal-mark { font-size: 10.5px; border-radius: 6px; padding: 2px 5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-mark.vacation { background: var(--info-soft); color: var(--info); }
+.cal-mark.sick { background: var(--warn-soft); color: var(--warn); }
+.cal-mark.off { background: var(--bad-soft); color: var(--bad); }
+.cal-mark.note { background: var(--surface-2); color: var(--muted); }
+.sub-link { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; font: inherit; font-size: 12px; font-weight: 500; text-decoration: underline; text-align: left; }
+.theme-btn.on { border-color: color-mix(in srgb, var(--accent) 48%, transparent); background: var(--accent-soft); color: var(--accent); }
 input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
 .split-card { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
 .year-hero { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, var(--surface)) 0%, color-mix(in srgb, var(--s2) 14%, var(--surface)) 100%); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
@@ -734,7 +741,15 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
     (state.bonuses || []).forEach(function (b) {
       if (b.month === month && (+b.half) === half) { bonuses.push(b); bonusTotal += b.amount | 0; }
     });
-    var net = accrued - tax + bonusTotal;
+    var leavePay = 0;
+    (state.dayNotes || []).forEach(function (d) {
+      if (d.date >= range.from && d.date <= range.to && (d.pay | 0) > 0) leavePay += d.pay | 0;
+    });
+    var tipsTotal = 0;
+    (state.tips || []).forEach(function (tp) {
+      if (tp.date >= range.from && tp.date <= range.to && (tp.amount | 0) > 0) tipsTotal += tp.amount | 0;
+    });
+    var net = accrued - tax + bonusTotal + leavePay;
 
     return {
       key: key, month: month, half: half, from: range.from, to: range.to,
@@ -747,6 +762,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
       upsPending: upsPending, upsCountConfirmed: upsCountConfirmed,
       upsCountPending: upsCountPending, upsCancelled: upsCancelled,
       bonuses: bonuses, bonusTotal: bonusTotal, bonusCount: bonuses.length,
+      leavePay: leavePay, tipsTotal: tipsTotal,
       accrued: accrued, taxRate: taxRate, taxSource: taxSource, taxCalc: taxCalc,
       taxManual: manual, tax: tax, net: net
     };
@@ -756,10 +772,10 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
     var p1 = computePeriod(state, month, 1), p2 = computePeriod(state, month, 2);
     var keys = ['regularMin', 'holidayMin', 'totalMin', 'regularPay', 'holidayPay', 'base',
       'upsConfirmed', 'upsConfirmedRaw', 'upsOverLimit', 'upsPending', 'upsCountConfirmed', 'upsCountPending',
-      'bonusTotal', 'bonusCount', 'accrued', 'tax', 'shiftCount', 'plannedCount', 'plannedMin', 'plannedPay'];
+      'bonusTotal', 'bonusCount', 'leavePay', 'tipsTotal', 'accrued', 'tax', 'shiftCount', 'plannedCount', 'plannedMin', 'plannedPay'];
     var t = { month: month, p1: p1, p2: p2, upsCap: p2.upsCap, workedShifts: p1.workedShifts.concat(p2.workedShifts) };
     keys.forEach(function (k) { t[k] = p1[k] + p2[k]; });
-    t.net = t.accrued - t.tax + t.bonusTotal; // налог вычитается один раз; премии чистыми
+    t.net = t.accrued - t.tax + t.bonusTotal + t.leavePay;
     return t;
   }
 
@@ -799,6 +815,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 var E = window.Engine;
 var MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
 var MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+var MONTHS_PREP = ['январе', 'феврале', 'марте', 'апреле', 'мае', 'июне', 'июле', 'августе', 'сентябре', 'октябре', 'ноябре', 'декабре'];
 var MONTHS_SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 var WD = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 var STATUS = {
@@ -819,15 +836,18 @@ var RU_HOLIDAYS = function (y) { return [y + '-01-01', y + '-01-02', y + '-01-03
 function todayISO() { return E.toISO(new Date()); }
 function curMonth() { return todayISO().slice(0, 7); }
 
+var PRIV_KEY = 'moy-zarabotok-privacy';
+function readPrivacy() { try { return localStorage.getItem(PRIV_KEY) === '1'; } catch (e) { return false; } }
+var _inViewRender = false;
 var _autoMonth = curMonth();
 var S = {
   ready: false, loadErr: null, stale: false, cachedAt: null, userName: '',
-  settings: null, periods: {}, log: [], shifts: [], upsells: [], payments: [], bonuses: [],
+  settings: null, periods: {}, log: [], shifts: [], upsells: [], payments: [], bonuses: [], tips: [], dayNotes: [],
   pending: 0, syncErr: false,
   ui: {
-    view: 'home', month: _autoMonth, shiftMode: 'list', upsScope: 'month',
+    view: 'home', month: _autoMonth, shiftMode: 'list', upsScope: 'month', privacy: readPrivacy(),
     uf: { q: '', month: '', from: '', to: '', cat: '', status: '', sort: 'date-desc' },
-    payScope: 'month', ana: '12', compare: [], exp: { range: 'month', from: '', to: '', sets: { shifts: true, upsells: true, bonuses: true, salary: true, payments: true } },
+    payScope: 'month', ana: '12', compare: [], exp: { range: 'month', from: '', to: '', sets: { shifts: true, upsells: true, bonuses: true, tips: true, dayNotes: true, salary: true, payments: true } },
     logAll: false
   }
 };
@@ -847,6 +867,7 @@ function uid() { return (crypto.randomUUID ? crypto.randomUUID() : (Date.now().t
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
 function money(k, full) {
+  if (_inViewRender && S.ui && S.ui.privacy) return '•••• ' + curSym();
   k = k | 0;
   var cur = (S.settings && S.settings.currency) || 'RUB';
   var frac = full || Math.abs(k) % 100 ? 2 : 0;
@@ -913,6 +934,8 @@ function payDateISO(payMonth, dayNum) {
   return payMonth + '-' + E.pad(d);
 }
 function isExpectedWorkDay(iso) {
+  var dn = dayNoteOf(iso);
+  if (dn && (dn.kind === 'vacation' || dn.kind === 'sick' || dn.kind === 'off')) return false;
   var t = S.settings && S.settings.scheduleType;
   if (!t) return false;
   if (t === '5/2') { var wd = E.fromISO(iso).getDay(); return wd >= 1 && wd <= 5; }
@@ -923,6 +946,30 @@ function isExpectedWorkDay(iso) {
     return ((diff % 4) + 4) % 4 < 2;
   }
   return false;
+}
+var DAY_KIND = {
+  note: ['Заметка', 'note'],
+  vacation: ['Отпуск', 'vacation'],
+  sick: ['Больничный', 'sick'],
+  off: ['Отгул / выходной', 'off']
+};
+var TIP_KIND = { tips: 'Чаевые', cash: 'Подработка (кэш)' };
+function dayNoteOf(iso) { return (S.dayNotes || []).filter(function (d) { return d.date === iso; })[0] || null; }
+function goalNeedHint(need, month) {
+  if (!(need > 0)) return '';
+  var tax = +(E.valueAt(S.settings.taxRates, month + '-15') || 0), netCoef = Math.max(0.1, 1 - tax / 100);
+  var tpl = shiftTemplates()[(S.settings && S.settings.scheduleType === '5/2') ? 1 : 0];
+  var sm = E.shiftMinutes(tpl.start, tpl.end, tpl.breakMin);
+  var oneShiftPay = Math.round((sm.ok ? sm.total : 660) * rateAt(month + '-15') / 60 * netCoef);
+  var nShifts = oneShiftPay > 0 ? Math.max(1, Math.ceil(need / oneShiftPay)) : null;
+  var activeCats = (S.settings.categories || []).filter(function (c) { return c.active && c.mode === 'percent' && c.value > 0; });
+  var salesHint = '';
+  if (activeCats.length) {
+    var pctVal = activeCats[0].value;
+    var salesNeed = Math.round(need / netCoef / (pctVal / 100));
+    salesHint = ' или ~' + money(salesNeed) + ' продаж апселлов';
+  }
+  return nShifts ? ('До цели: ещё ≈ ' + nShifts + ' ' + plural(nShifts, 'доп. смена', 'доп. смены', 'доп. смен') + salesHint) : '';
 }
 function nextPayoutInfo() {
   var today = todayISO(), m = today.slice(0, 7), prev = E.addMonths(m, -1), next = E.addMonths(m, 1), pd = payDays();
@@ -981,7 +1028,7 @@ function pendingCounts() {
 function ruleTxt(mode, value) { return mode === 'fixed' ? 'фикс. ' + money(value) : pct(value) + ' от суммы'; }
 function plural(n, a, b, c) { var m10 = n % 10, m100 = n % 100; if (m10 === 1 && m100 !== 11) return a; if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return b; return c; }
 
-function state() { return { settings: S.settings, periods: S.periods, shifts: S.shifts, upsells: S.upsells, payments: S.payments, bonuses: S.bonuses }; }
+function state() { return { settings: S.settings, periods: S.periods, shifts: S.shifts, upsells: S.upsells, payments: S.payments, bonuses: S.bonuses, tips: S.tips, dayNotes: S.dayNotes }; }
 var _memo = {};
 function monthCalc(m) { if (!_memo[m]) _memo[m] = E.computeMonth(state(), m); return _memo[m]; }
 function invalidate() { _memo = {}; }
@@ -1049,7 +1096,7 @@ function writeStateCache(st) {
   try {
     localStorage.setItem(STATE_CACHE_KEY, JSON.stringify({
       url: CONN.url, settings: st.settings, periods: st.periods || {}, shifts: st.shifts || [],
-      upsells: st.upsells || [], payments: st.payments || [], bonuses: st.bonuses || [], log: (st.log || []).slice(0, 150),
+      upsells: st.upsells || [], payments: st.payments || [], bonuses: st.bonuses || [], tips: st.tips || [], dayNotes: st.dayNotes || [], log: (st.log || []).slice(0, 150),
       rev: st.rev, meta: st.meta || {}, cachedAt: Date.now()
     }));
   } catch (e) { }
@@ -1058,7 +1105,7 @@ function clearStateCache() { try { localStorage.removeItem(STATE_CACHE_KEY); } c
 function useCachedState() {
   var c = readStateCache();
   if (!c) return false;
-  S.settings = c.settings; S.periods = c.periods || {}; S.shifts = c.shifts || []; S.upsells = c.upsells || []; S.payments = c.payments || []; S.bonuses = c.bonuses || [];
+  S.settings = c.settings; S.periods = c.periods || {}; S.shifts = c.shifts || []; S.upsells = c.upsells || []; S.payments = c.payments || []; S.bonuses = c.bonuses || []; S.tips = c.tips || []; S.dayNotes = c.dayNotes || [];
   S.log = c.log || []; S.rev = c.rev || 0; S.meta = c.meta || {}; S.cachedAt = c.cachedAt || null;
   S.ready = true; S.stale = true; S.loadErr = null;
   invalidate(); render(); setSync();
@@ -1149,7 +1196,7 @@ function delItem(kind, id) {
   return enqueue({ op: 'del', kind: kind, id: id });
 }
 function applyState(st) {
-  S.settings = st.settings; S.periods = st.periods || {}; S.shifts = st.shifts || []; S.upsells = st.upsells || []; S.payments = st.payments || []; S.bonuses = st.bonuses || [];
+  S.settings = st.settings; S.periods = st.periods || {}; S.shifts = st.shifts || []; S.upsells = st.upsells || []; S.payments = st.payments || []; S.bonuses = st.bonuses || []; S.tips = st.tips || []; S.dayNotes = st.dayNotes || [];
   S.log = st.log || []; S.rev = st.rev; S.meta = st.meta || {}; S.ready = true; S.stale = false; S.syncErr = false; S.cachedAt = null; S.loadErr = null; S.lastSync = Date.now();
   writeStateCache(st);
   invalidate(); render(); setSync();
@@ -1260,6 +1307,8 @@ var ICONS = {
   moon: '<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5z"/>',
   monitor: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20.5h8M12 16.5v4"/>',
   copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  eye: '<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M3 3l18 18"/><path d="M10.6 10.6a3 3 0 0 0 4.2 4.2"/><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5.5c6.5 0 10 6.5 10 6.5a18 18 0 0 1-3.4 4.3"/><path d="M6.6 6.6A17.7 17.7 0 0 0 2 12s3.5 6.5 10 6.5c1.7 0 3.3-.4 4.7-1"/>',
   file: '<path d="M14 3.5H7A2.5 2.5 0 0 0 4.5 6v12A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5V9z"/><path d="M14 3.5V9h5.5"/>',
   shield: '<path d="M12 3.5 5 6v5.5c0 4.3 3 7.6 7 9 4-1.4 7-4.7 7-9V6z"/><path d="m9 12 2 2 4-4"/>'
 };
@@ -1307,6 +1356,15 @@ function themeCycleBtn() {
   var cur = getTheme(), item = THEMES.filter(function (it) { return it[0] === cur; })[0] || THEMES[0];
   return '<button type="button" class="theme-btn" data-act="theme-cycle" title="Сменить тему оформления">' + ic(item[2]) + '<span>' + item[1] + '</span></button>';
 }
+function privacyBtn(compact) {
+  var on = !!(S.ui && S.ui.privacy);
+  return '<button type="button" class="theme-btn' + (on ? ' on' : '') + '" data-act="privacy" title="' + (on ? 'Показать суммы' : 'Скрыть суммы на смене') + '" aria-pressed="' + on + '">' + ic(on ? 'eyeOff' : 'eye') + (compact ? '' : '<span>' + (on ? 'Суммы скрыты' : 'Скрыть суммы') + '</span>') + '</button>';
+}
+function togglePrivacy() {
+  S.ui.privacy = !S.ui.privacy;
+  try { localStorage.setItem(PRIV_KEY, S.ui.privacy ? '1' : '0'); } catch (e) { }
+  render();
+}
 applyTheme(getTheme());
 if (window.matchMedia) {
   try {
@@ -1332,16 +1390,21 @@ function renderNow() {
   if (!S.ready) { root.innerHTML = vBoot(); return; }
   if (!S.settings) { root.innerHTML = vWelcome(); return; }
 
-  var v = S.ui.view, badges = pendingCounts();
+  var v = S.ui.view, badges = pendingCounts(), body;
   var badgeHtml = function (k) { var n = badges[k] || 0; return n > 0 ? '<span class="nav-badge">' + (n > 99 ? '99+' : n) + '</span>' : ''; };
-  var body = ({ home: vHome, shifts: vShifts, upsells: vUpsells, salary: vSalary, payments: vPayments, analytics: vAnalytics, export: vExport, config: vConfig, more: vMore }[v] || vHome)();
+  _inViewRender = true;
+  try {
+    body = ({ home: vHome, shifts: vShifts, upsells: vUpsells, salary: vSalary, payments: vPayments, analytics: vAnalytics, export: vExport, config: vConfig, more: vMore }[v] || vHome)();
+  } finally {
+    _inViewRender = false;
+  }
   scheduleShiftRefresh();
   var navOn = function (k) { return k === v || (k === 'more' && ['payments', 'analytics', 'export', 'config', 'more'].indexOf(v) >= 0); };
   var staleTime = S.cachedAt ? ' (копия от ' + dShort(E.toISO(new Date(S.cachedAt))) + ' ' + E.pad(new Date(S.cachedAt).getHours()) + ':' + E.pad(new Date(S.cachedAt).getMinutes()) + ')' : '';
   root.innerHTML =
     '<div class="app"><aside class="side"><div class="brand"><img class="brand-mark" src="icon-192.png" alt=""><div><div class="brand-name">Мой заработок</div><div class="brand-sub">учёт смен и апселлов</div></div></div>' +
     '<nav class="nav">' + NAV.map(function (n) { return '<a href="#' + n[0] + '" class="' + (v === n[0] ? 'on' : '') + '">' + ic(n[2]) + n[1] + badgeHtml(n[0]) + '</a>'; }).join('') + '</nav>' +
-    '<div class="side-foot">' + themeSwitchHtml() + '<span class="sync"></span><span>' + ic('shield').replace('<svg', '<svg style="width:12px;height:12px;vertical-align:-1px"') + ' Доступ по вашему секретному ключу</span>' + (S.meta.spreadsheetUrl ? '<a href="' + esc(S.meta.spreadsheetUrl) + '" target="_blank" rel="noopener">Открыть таблицу</a>' : '') + '</div></aside>' +
+    '<div class="side-foot">' + '<div class="inline" style="gap:6px">' + privacyBtn() + '</div>' + themeSwitchHtml() + '<span class="sync"></span><span>' + ic('shield').replace('<svg', '<svg style="width:12px;height:12px;vertical-align:-1px"') + ' Доступ по вашему секретному ключу</span>' + (S.meta.spreadsheetUrl ? '<a href="' + esc(S.meta.spreadsheetUrl) + '" target="_blank" rel="noopener">Открыть таблицу</a>' : '') + '</div></aside>' +
     '<main class="main"><div class="wrap">' + (S.stale ? '<div class="note warn">' + ic('info') + '<div>Офлайн-режим' + staleTime + ': показаны последние загруженные данные. Для сохранения изменений нужен интернет. <button type="button" class="linkbtn" data-act="reload">Проверить связь</button></div></div>' : '') + body + '</div></main>' +
     '<nav class="bottom">' + BOTTOM.map(function (n) { return '<a href="#' + n[0] + '" class="' + (navOn(n[0]) ? 'on' : '') + '">' + ic(n[2]) + '<span>' + n[1] + '</span>' + badgeHtml(n[0]) + '</a>'; }).join('') + '</nav></div>';
   setSync();
@@ -1463,8 +1526,8 @@ function vHome() {
   var out = '<div class="home">';
 
   // Шапка: приветствие, месяц, быстрые действия
-  out += '<div class="home-top"><div class="home-greet"><span>' + greet + (name ? ', ' + esc(name) : '') + '</span><div style="display:flex;align-items:center;gap:10px"><span class="muted">' + dDM(today) + ', ' + WD[now.getDay()].toLowerCase() + '</span>' + themeCycleBtn() + '</div></div>' +
-    '<div class="home-bar">' + monthSwitch() + '<div class="home-actions"><button class="btn sm pri" data-act="shift-new">' + ic('plus') + 'Смена</button><button class="btn sm" data-act="ups-new">' + ic('plus') + 'Апселл</button><button class="btn sm" data-act="pay-new" data-month="' + m + '">' + ic('plus') + 'Выплата</button></div></div></div>';
+  out += '<div class="home-top"><div class="home-greet"><span>' + greet + (name ? ', ' + esc(name) : '') + '</span><div style="display:flex;align-items:center;gap:8px"><span class="muted">' + dDM(today) + ', ' + WD[now.getDay()].toLowerCase() + '</span>' + privacyBtn(true) + themeCycleBtn() + '</div></div>' +
+    '<div class="home-bar">' + monthSwitch() + '<div class="home-actions"><button class="btn sm pri" data-act="shift-new">' + ic('plus') + 'Смена</button><button class="btn sm" data-act="ups-new">' + ic('plus') + 'Апселл</button><button class="btn sm" data-act="tip-new">' + ic('plus') + 'Чаевые</button><button class="btn sm" data-act="pay-new" data-month="' + m + '">' + ic('plus') + 'Выплата</button></div></div></div>';
 
   // Блок 1. Осталось получить (по каждой половине отдельно — переплата одной половины не уменьшает другую)
   var pills = [], goal = monthlyGoal(), prevEarned = earnedMonth(E.addMonths(m, -1)), np = (m === curMonth()) ? nextPayoutInfo() : null;
@@ -1488,9 +1551,11 @@ function vHome() {
     '<div class="hero-top"><div><div class="hero-k">Осталось получить · ' + mName(m).toLowerCase() + '</div><div class="hero-v">' + money(toReceive) + '</div></div>' +
     (pills.length ? '<div class="hpills">' + pills.join('') + '</div>' : '') + '</div>' +
     (earned.net > 0 && paidMonth > 0 ? '<div class="hero-prog"><div class="hero-prog-bar"><i style="width:' + pctPaid + '%"></i></div><div class="hero-prog-lbl"><span>Выплачено ' + pctPaid + '%</span><span>' + money(paidApplied) + ' из ' + money(earned.net) + '</span></div></div>' : '') +
-    (goal > 0 ? '<div class="hero-prog"><div class="hero-prog-bar"><i style="width:' + goalPct + '%"></i></div><div class="hero-prog-lbl"><span>Цель ' + money(goal) + ': ' + goalPct + '%' + (goalPlanPct > goalPct ? ' (с графиком ' + goalPlanPct + '%)' : '') + '</span><span>' + (earned.net >= goal ? 'выполнена!' : 'осталось ' + money(Math.max(0, goal - earned.net))) + '</span></div></div>' : '') +
+    (goal > 0 ? '<div class="hero-prog"><div class="hero-prog-bar"><i style="width:' + goalPct + '%"></i></div><div class="hero-prog-lbl"><span>Цель ' + money(goal) + ': ' + goalPct + '%' + (goalPlanPct > goalPct ? ' (с графиком ' + goalPlanPct + '%)' : '') + '</span><span>' + (earned.net >= goal ? 'выполнена!' : 'осталось ' + money(Math.max(0, goal - earned.net))) + '</span></div>' + (goal > forecastNet ? '<div class="hero-prog-lbl" style="opacity:.82"><span>' + goalNeedHint(goal - forecastNet, m) + '</span><span></span></div>' : '') + '</div>' : '') +
     '<div class="hero-sub"><div><span>Зарплата за смены</span><b>' + money(earned.base) + '</b></div><div><span>Апселлы в расчёте</span><b>' + money(earned.upsConfirmed) + '</b></div>' +
     (earned.bonusTotal > 0 ? '<div><span>Премии (чистыми)</span><b>+' + money(earned.bonusTotal) + '</b></div>' : '') +
+    (earned.leavePay > 0 ? '<div><span>Отпуск / больничный</span><b>+' + money(earned.leavePay) + '</b></div>' : '') +
+    (earned.tipsTotal > 0 ? '<div><span>Чаевые / кэш</span><b>+' + money(earned.tipsTotal) + '</b></div>' : '') +
     '<div><span>Налог</span><b>' + (earned.tax ? '−' : '') + money(earned.tax) + '</b></div><div><span>Выплачено</span><b>' + money(paidMonth) + '</b></div></div></section>';
 
   // Блок 2. Статистика за месяц
@@ -1504,10 +1569,15 @@ function vHome() {
   // Блок 3. Начисления за месяц
   var totLeft = Math.max(0, M.p1.net - ps1.received) + Math.max(0, M.p2.net - ps2.received);
   var totPaySub = paidMonth > 0 ? '<span class="psub">получено ' + money(paidMonth) + (totLeft > 0 ? ' · ост. ' + money(totLeft) : ' · выплачено') + '</span>' : '';
-  out += '<section class="periods"><div class="sec-h"><h3>Начисления за месяц</h3><div class="inline" style="gap:12px"><button type="button" class="linkbtn small" data-act="bonus-new" data-month="' + m + '">+ Премия</button><a href="#payments" class="small">Выплаты</a><a href="#salary" class="small">Подробный расчёт</a></div></div>' +
+  var monthTips = (S.tips || []).filter(function (tp) { return tp.date && tp.date.slice(0, 7) === m; }).sort(function (a, b) { return b.date.localeCompare(a.date); });
+  out += '<section class="periods"><div class="sec-h"><h3>Начисления за месяц</h3><div class="inline" style="gap:12px"><button type="button" class="linkbtn small" data-act="bonus-new" data-month="' + m + '">+ Премия</button><button type="button" class="linkbtn small" data-act="tip-new">+ Чаевые</button><a href="#payments" class="small">Выплаты</a><a href="#salary" class="small">Подробный расчёт</a></div></div>' +
     '<div class="prow prow-head" aria-hidden="true"><span></span><span>Начислено</span><span>Налог</span><span>На руки</span></div>' +
     periodRow(M.p1, ps1) + periodRow(M.p2, ps2) +
-    '<div class="prow prow-total"><div class="pname"><b>Итого за месяц</b>' + (M.bonusTotal > 0 ? '<span>включая премии +' + money(M.bonusTotal) + ' чистыми</span>' : '') + '</div><div class="pv"><span class="pl">Начислено</span>' + money(M.accrued) + '</div><div class="pv"><span class="pl">Налог</span>' + (M.tax ? '−' : '') + money(M.tax) + '</div><div class="pv net"><span class="pl">На руки</span>' + money(M.net) + totPaySub + '</div></div></section>';
+    '<div class="prow prow-total"><div class="pname"><b>Итого на карту</b>' + ((M.bonusTotal || M.leavePay) ? '<span>' + [M.bonusTotal ? 'премии +' + money(M.bonusTotal) : '', M.leavePay ? 'отпуск/бол. +' + money(M.leavePay) : ''].filter(Boolean).join(', ') + '</span>' : '') + '</div><div class="pv"><span class="pl">Начислено</span>' + money(M.accrued) + '</div><div class="pv"><span class="pl">Налог</span>' + (M.tax ? '−' : '') + money(M.tax) + '</div><div class="pv net"><span class="pl">На руки</span>' + money(M.net) + totPaySub + '</div></div>' +
+    (M.tipsTotal > 0 ? '<div class="bonus-box"><div class="spread"><span class="small muted">Чаевые и кэш отдельно (' + monthTips.length + ') · <b>всего с картой ' + money(M.net + M.tipsTotal) + '</b></span><b class="small">+' + money(M.tipsTotal) + '</b></div>' +
+      monthTips.map(function (tp) {
+        return '<div class="bonus-row"><div><div class="bt">' + esc(TIP_KIND[tp.kind] || 'Чаевые') + ' · ' + dShort(tp.date) + '</div>' + (tp.comment ? '<div class="bd">' + esc(tp.comment) + '</div>' : '') + '</div><div class="ba">+' + money(tp.amount) + '</div><div class="acts"><button class="icon-btn" data-act="tip-edit" data-id="' + tp.id + '" aria-label="Изменить">' + ic('edit') + '</button><button class="icon-btn danger" data-act="tip-del" data-id="' + tp.id + '" aria-label="Удалить">' + ic('trash') + '</button></div></div>';
+      }).join('') + '</div>' : '') + '</section>';
 
   // Динамика (один график с переключателем)
   var months = []; for (var i = 5; i >= 0; i--) months.push(E.addMonths(m, -i));
@@ -1546,6 +1616,7 @@ function periodRow(p, ps) {
     capParts.push('без апселлов');
   }
   if (p.bonusTotal > 0) capParts.push('премии +' + money(p.bonusTotal));
+  if (p.leavePay > 0) capParts.push('отпуск/бол. +' + money(p.leavePay));
   var cap = capParts.join(', ');
   var showPill = p.net > 0 || ps.received > 0;
   var pst = PAYST[ps.status];
@@ -1579,7 +1650,8 @@ function queueBar(id, labels, series, o) {
     if (o.highlight != null && series.length === 1 && s.type !== 'line' && !s.colors) base.backgroundColor = s.data.map(function (_, i) { return i === o.highlight ? col : col + '99'; });
     return base;
   });
-  var fmt = function (v) { return o.money ? money(Math.round(v * 100)) : o.hours ? (Math.round(v * 100) / 100).toLocaleString('ru-RU') + ' ч' : (+v).toLocaleString('ru-RU'); };
+  var priv = !!(S.ui && S.ui.privacy);
+  var fmt = function (v) { return o.money ? (priv ? '•••• ' + curSym() : money(Math.round(v * 100))) : o.hours ? (Math.round(v * 100) / 100).toLocaleString('ru-RU') + ' ч' : (+v).toLocaleString('ru-RU'); };
   chartQueue.push({ id: id, cfg: {
     type: o.type || 'bar',
     data: { labels: labels, datasets: ds },
@@ -1593,13 +1665,13 @@ function queueBar(id, labels, series, o) {
       },
       scales: {
         x: { stacked: !!o.stacked, grid: { display: false }, border: { color: grid }, ticks: { color: fg, font: { family: 'Onest', size: 11.5 } } },
-        y: { stacked: !!o.stacked, beginAtZero: true, grid: { color: grid }, border: { display: false }, ticks: { color: fg, maxTicksLimit: 5, font: { family: 'Onest', size: 11.5 }, callback: function (v) { return o.money ? (v >= 1000 ? (v / 1000).toLocaleString('ru-RU') + ' тыс' : v.toLocaleString('ru-RU')) : fmt(v); } } }
+        y: { stacked: !!o.stacked, beginAtZero: true, grid: { color: grid }, border: { display: false }, ticks: { color: fg, maxTicksLimit: 5, font: { family: 'Onest', size: 11.5 }, callback: function (v) { return o.money ? (priv ? '•••' : (v >= 1000 ? (v / 1000).toLocaleString('ru-RU') + ' тыс' : v.toLocaleString('ru-RU'))) : fmt(v); } } }
       }
     }
   } });
 }
 function queueDonut(id, items) {
-  var surf = cssVar('--surface');
+  var surf = cssVar('--surface'), priv = !!(S.ui && S.ui.privacy);
   var nonZero = items.filter(function (x) { return x.value > 0; });
   if (!nonZero.length) nonZero = [{ label: 'Нет данных', value: 1, color: 'line', empty: true }];
   chartQueue.push({ id: id, cfg: {
@@ -1613,7 +1685,7 @@ function queueDonut(id, items) {
       plugins: {
         legend: { display: false },
         tooltip: { enabled: !nonZero[0].empty, backgroundColor: cssVar('--graphite'), titleColor: cssVar('--graphite-ink'), bodyColor: cssVar('--graphite-ink'), padding: 10, cornerRadius: 10, titleFont: { family: 'Onest' }, bodyFont: { family: 'Onest' },
-          callbacks: { label: function (c) { return ' ' + c.label + ': ' + money(Math.round(c.parsed * 100)); } } }
+          callbacks: { label: function (c) { return ' ' + c.label + ': ' + (priv ? '•••• ' + curSym() : money(Math.round(c.parsed * 100))); } } }
       }
     }
   } });
@@ -1651,7 +1723,7 @@ function shiftRow(s) {
   var plan = s.plannedStart && (s.plannedStart !== s.start || s.plannedEnd !== s.end) ? ' · план ' + s.plannedStart + '–' + s.plannedEnd : '';
   return '<div class="row row-shift' + (worked ? '' : ' is-plan') + '"><div class="date-box"><b>' + (+s.date.slice(8)) + '</b><span>' + wd(s.date) + '</span></div>' +
     '<div class="cell"><span class="t">' + s.start + ' – ' + s.end + (cross ? ' <span class="muted small">(+1 день)</span>' : '') + '</span><span class="d">перерыв ' + (s.breakMin || 0) + ' мин' + plan + (s.comment ? ' · ' + esc(s.comment) : '') + '</span></div>' +
-    '<div class="cell c-type"><span class="inline" style="gap:6px"><span class="pill ' + SHIFT_STATE[stt][1] + '">' + SHIFT_STATE[stt][0] + '</span>' + (s.type === 'regular' ? '' : '<span class="pill tag-hol plain">' + (s.type === 'holiday' ? 'Праздничная' : 'Праздн. ' + hrs(p.holidayMin)) + '</span>') + '</span><span class="d">' + (worked ? 'обычные ' + hrs(p.regularMin) + (p.holidayMin ? ' · праздничные ' + hrs(p.holidayMin) + ' ' + coefTxt(s.coef) : '') : 'не входит в заработок, пока не отработана') + '</span></div>' +
+    '<div class="cell c-type"><span class="inline" style="gap:6px"><span class="pill ' + SHIFT_STATE[stt][1] + '">' + SHIFT_STATE[stt][0] + '</span>' + (s.extra ? '<span class="pill acc plain">Подработка</span>' : '') + (s.type === 'regular' ? '' : '<span class="pill tag-hol plain">' + (s.type === 'holiday' ? 'Праздничная' : 'Праздн. ' + hrs(p.holidayMin)) + '</span>') + '</span><span class="d">' + (worked ? 'обычные ' + hrs(p.regularMin) + (p.holidayMin ? ' · праздничные ' + hrs(p.holidayMin) + ' ' + coefTxt(s.coef) : '') : 'не входит в заработок, пока не отработана') + '</span></div>' +
     '<div class="amount">' + (worked ? money(p.total) : '<span class="muted" style="font-weight:500">' + money(p.total) + '</span>') + '<span class="d">' + (worked ? hrs(p.totalMin) : 'ожидается · ' + hrs(p.totalMin)) + '</span></div>' +
     '<div class="acts">' + (closed ? '<span class="icon-btn" title="Период закрыт">' + ic('lock') + '</span>' :
       (worked ? '' : '<button class="btn sm' + (stt === 'awaiting' ? ' pri' : '') + '" data-act="shift-done" data-id="' + s.id + '">' + ic('check') + 'Отработана</button>') +
@@ -1672,10 +1744,12 @@ function calendar(m) {
       if (!E.isWorked(s)) return;
       var p = E.shiftPay(s); dayPay += p.total; week.pay += p.total; week.minutes += p.totalMin; week.shifts++;
     });
-    var expWork = !list.length && isExpectedWorkDay(iso);
+    var expWork = !list.length && isExpectedWorkDay(iso), dn = dayNoteOf(iso);
+    var markHtml = dn ? '<span class="cal-mark ' + esc(dn.kind || 'note') + '" title="' + esc(dn.note || '') + '">' + esc((DAY_KIND[dn.kind] && DAY_KIND[dn.kind][0]) || dn.note || 'Заметка') + ((dn.pay | 0) > 0 ? ' +' + compactMoney(dn.pay) : '') + '</span>' : '';
     out += '<button type="button" class="day' + (hs[iso] ? ' hol' : '') + (iso === today ? ' today' : '') + (d === sd + 1 ? ' split' : '') + (expWork ? ' expected' : '') + '" data-act="cal-day" data-date="' + iso + '" aria-label="' + dLong(iso) + '"><span class="dn">' + d + (hs[iso] ? ' ' + ic('star').replace('<svg', '<svg style="width:11px;height:11px;vertical-align:-1px"') : '') + '</span>' +
       list.map(function (s) { var p = E.shiftPay(s); return '<span class="sh' + (p.holidayMin ? ' h' : '') + (E.isWorked(s) ? '' : ' plan') + '" data-id="' + s.id + '">' + hrs(p.totalMin) + '<span class="tm"> · ' + s.start + '</span></span>'; }).join('') +
-      (dayPay ? '<span class="cal-earn" title="Заработок за день">' + compactMoney(dayPay) + '</span>' : (expWork ? '<span class="cal-exp">по графику</span>' : '')) + '</button>';
+      markHtml +
+      (dayPay ? '<span class="cal-earn" title="Заработок за день">' + compactMoney(dayPay) + '</span>' : (expWork && !dn ? '<span class="cal-exp">по графику</span>' : '')) + '</button>';
   }
   var summary = '<div class="cal-summary"><div class="card-h"><h3>Итоги по неделям</h3><span class="muted small">только отработанные смены</span></div>';
   for (var w = 0; w < weekCount; w++) {
@@ -1689,23 +1763,59 @@ function calendar(m) {
   return out + '</div><div class="legend" style="margin-top:14px"><span><i style="background:var(--accent-soft)"></i>отработана</span><span><i style="border:1px dashed var(--accent)"></i>запланирована</span><span><i style="background:var(--warn-soft)"></i>есть праздничные часы</span><span><i style="background:var(--graphite)"></i>начало второй половины месяца</span><span>' + ic('star').replace('<svg', '<svg style="width:12px;height:12px;vertical-align:-2px;color:var(--warn)"') + ' праздничный день</span></div>' + summary;
 }
 function compactMoney(k) {
+  if (_inViewRender && S.ui && S.ui.privacy) return '•••';
   var rubles = (k | 0) / 100;
   return Math.abs(rubles) >= 10000 ? (Math.round(rubles / 100) / 10).toLocaleString('ru-RU') + 'к' : Math.round(rubles).toLocaleString('ru-RU');
 }
 function openShiftDetails(s) {
   if (!s) return;
-  var p = E.shiftPay(s), status = SHIFT_STATE[E.shiftState(s)], closed = isClosedDate(s.date);
-  var html = mHead('Смена · ' + dLong(s.date), s.start + '–' + s.end) + '<div class="modal-b"><dl class="kv">' +
+  var p = E.shiftPay(s), status = SHIFT_STATE[E.shiftState(s)], closed = isClosedDate(s.date), dn = dayNoteOf(s.date);
+  var html = mHead('Смена · ' + dLong(s.date), s.start + '–' + s.end + (s.extra ? ' · Подработка' : '')) + '<div class="modal-b"><dl class="kv">' +
     '<dt>Статус</dt><dd><span class="pill ' + status[1] + '">' + status[0] + '</span></dd>' +
     '<dt>Отработано</dt><dd>' + hrs(p.totalMin) + ' · перерыв ' + (s.breakMin || 0) + ' мин</dd>' +
     '<dt>Обычные часы</dt><dd>' + hrs(p.regularMin) + '</dd><dt>Праздничные часы</dt><dd>' + hrs(p.holidayMin) + '</dd>' +
-    '<dt>' + (E.isWorked(s) ? 'Заработок за смену' : 'По графику, до подтверждения') + '</dt><dd>' + money(p.total) + '</dd>' + (s.comment ? '<dt>Комментарий</dt><dd>' + esc(s.comment) + '</dd>' : '') + '</dl>' +
-    (closed ? '<div class="note info">' + ic('lock') + '<div>Расчётный период закрыт.</div></div>' : '') + '</div><div class="modal-f"><button class="btn" data-close type="button">Закрыть</button>' +
+    '<dt>' + (E.isWorked(s) ? 'Заработок за смену' : 'По графику, до подтверждения') + '</dt><dd>' + money(p.total) + '</dd>' + (s.comment ? '<dt>Комментарий</dt><dd>' + esc(s.comment) + '</dd>' : '') +
+    (dn ? '<dt>Отметка дня</dt><dd>' + esc((DAY_KIND[dn.kind] && DAY_KIND[dn.kind][0]) || 'Заметка') + (dn.note ? ' · ' + esc(dn.note) : '') + '</dd>' : '') + '</dl>' +
+    (closed ? '<div class="note info">' + ic('lock') + '<div>Расчётный период закрыт.</div></div>' : '') + '</div><div class="modal-f"><button class="btn" id="sd-note" type="button">Заметка / день</button><button class="btn" data-close type="button">Закрыть</button>' +
     (closed ? '' : '<button class="btn danger" id="sd-del" type="button">Удалить</button><button class="btn pri" id="sd-edit" type="button">Изменить</button>') + '</div>';
   openModal(html, { narrow: true, onMount: function (ov) {
-    var edit = $('#sd-edit', ov), del = $('#sd-del', ov);
+    var edit = $('#sd-edit', ov), del = $('#sd-del', ov), nt = $('#sd-note', ov);
+    if (nt) nt.onclick = function () { closeModal(ov); openDayModal(s.date); };
     if (edit) edit.onclick = function () { closeModal(ov); openShift(s); };
     if (del) del.onclick = function () { closeModal(ov); deleteShift(s.id); };
+  } });
+}
+function openDayModal(iso) {
+  var dn = dayNoteOf(iso) || { date: iso, kind: 'note', pay: 0, note: '' };
+  var closed = isClosedDate(iso), isNew = !dn.id;
+  var html = mHead(dLong(iso), isExpectedWorkDay(iso) ? 'По графику — рабочий день' : 'Отметка дня или добавление смены') + '<div class="modal-b"><div class="stack">' +
+    (!closed ? '<button type="button" class="btn pri" id="dm-shift">' + ic('plus') + 'Добавить смену на этот день</button>' : '') +
+    '<div class="field"><span class="lab">Статус дня (отпуск, больничный, выходной или заметка)</span><div class="seg" id="dm-kind">' +
+    [['note', 'Заметка'], ['vacation', 'Отпуск'], ['sick', 'Больничный'], ['off', 'Отгул']].map(function (k) { return '<button type="button" data-k="' + k[0] + '"' + ((dn.kind || 'note') === k[0] ? ' class="on"' : '') + '>' + k[1] + '</button>'; }).join('') +
+    '</div></div>' +
+    '<div class="field" id="dm-pay-wrap"' + ((dn.kind === 'vacation' || dn.kind === 'sick') ? '' : ' hidden') + '><label for="dm-pay">Отпускные / больничные на руки, ' + curSym() + '</label><input class="inp" inputmode="decimal" id="dm-pay" value="' + (dn.pay ? moneyInput(dn.pay) : '') + '" placeholder="необязательно"></div>' +
+    '<div class="field"><label for="dm-note">Заметка к дню</label><input class="inp" id="dm-note" maxlength="200" value="' + esc(dn.note || '') + '" placeholder="например, поменялась с Аней, поздний выезд"></div>' +
+    '</div><div class="ferr" id="dm-err"></div></div><div class="modal-f">' + (!isNew && !closed ? '<button class="btn danger" id="dm-del" type="button">Очистить</button>' : '') + '<button class="btn" data-close type="button">Закрыть</button>' + (!closed ? '<button class="btn pri" id="dm-save" type="button">Сохранить отметку</button>' : '') + '</div>';
+  openModal(html, { narrow: true, onMount: function (ov) {
+    var kind = dn.kind || 'note';
+    var shBtn = $('#dm-shift', ov); if (shBtn) shBtn.onclick = function () { closeModal(ov); openShift(null, iso); };
+    $$('#dm-kind button', ov).forEach(function (b) { b.onclick = function () {
+      kind = b.getAttribute('data-k');
+      $$('#dm-kind button', ov).forEach(function (x) { x.classList.toggle('on', x === b); });
+      $('#dm-pay-wrap', ov).hidden = kind !== 'vacation' && kind !== 'sick';
+    }; });
+    var del = $('#dm-del', ov);
+    if (del) del.onclick = function () { closeModal(ov); delItem('dayNotes', dn.id); logAction('Удалена отметка календаря ' + dShort(iso)); toast('Отметка удалена'); };
+    var sv = $('#dm-save', ov);
+    if (sv) sv.onclick = function () {
+      var note = $('#dm-note', ov).value.trim(), payRaw = $('#dm-pay', ov).value.trim(), pay = payRaw === '' ? 0 : parseMoney(payRaw);
+      if (payRaw !== '' && pay == null) return ($('#dm-err', ov).textContent = 'Укажите сумму числом');
+      if (kind === 'note' && !note && !pay) return ($('#dm-err', ov).textContent = 'Выберите статус дня или напишите заметку');
+      var now = Date.now(), id = dn.id || iso;
+      putItem('dayNotes', id, { date: iso, kind: kind, pay: pay || 0, note: note, createdAt: dn.createdAt || now, updatedAt: now });
+      logAction('Календарь ' + dShort(iso) + ': ' + DAY_KIND[kind][0] + (note ? ' — ' + note : '') + (pay ? ' (' + money(pay) + ')' : ''));
+      closeModal(ov); toast('Отметка сохранена');
+    };
   } });
 }
 
@@ -1719,7 +1829,10 @@ function upsellsInScope() {
 function filteredUpsells() {
   var f = S.ui.uf, q = f.q.trim().toLowerCase(), allScope = S.ui.upsScope === 'all';
   var list = upsellsInScope().filter(function (u) {
-    if (q && String(u.booking || '').toLowerCase().indexOf(q) < 0) return false;
+    if (q) {
+      var hay = [u.booking, u.categoryName, u.roomFrom, u.roomTo, u.comment].join(' ').toLowerCase();
+      if (hay.indexOf(q) < 0) return false;
+    }
     if (allScope && f.month && u.date.slice(0, 7) !== f.month && upsellPayMonth(u) !== f.month) return false;
     if (f.from && u.date < f.from) return false;
     if (f.to && u.date > f.to) return false;
@@ -1762,8 +1875,11 @@ function vUpsells() {
   var capNote = secondPayOver > 0
     ? '<div class="note warn" style="justify-content:space-between;align-items:center;margin-bottom:14px"><span><b>Превышен лимит апселлов (' + money(cap) + ') за ' + mName(salaryMonth).toLowerCase() + ':</b> всего подтверждено ' + money(secondPayTotal) + ', в зарплату войдёт ' + money(secondPayCounted) + ' (сверх лимита ' + money(secondPayOver) + ')</span><b>' + money(secondPayTotal) + '</b></div>'
     : '<div class="note info" style="justify-content:space-between;align-items:center;margin-bottom:14px"><span>Во вторую выплату за ' + mName(salaryMonth).toLowerCase() + ' войдёт ' + secondPay.length + ' ' + plural(secondPay.length, 'подтверждённый апселл', 'подтверждённых апселла', 'подтверждённых апселлов') + (cap > 0 ? ' · до лимита ' + money(cap) + ' осталось ' + money(cap - secondPayTotal) : '') + '</span><b>' + money(secondPayTotal) + '</b></div>';
-  out += '<div class="card">' + capNote + '<div class="seg ups-quick" aria-label="Быстрый фильтр апселлов">' +
-    [['', 'Все · ' + scopeList.length], ['pending', 'Ждут подтверждения · ' + allPending], ['earned', 'Уже в зарплате · ' + allEarned]].map(function (o) { return '<button type="button" class="' + (f.status === o[0] ? 'on' : '') + '" data-act="ups-quick-status" data-status="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div><div class="toolbar" style="margin-bottom:14px"><div class="search">' + ic('search') + '<input class="inp" id="uf-q" placeholder="Номер бронирования" value="' + esc(f.q) + '" data-uf="q" autocomplete="off"></div>' +
+  var openPendCnt = list.filter(function (u) { return u.status === 'pending' && !upsellPeriodClosed(u); }).length;
+  out += '<div class="card">' + capNote + '<div class="spread" style="margin-bottom:14px;gap:10px"><div class="seg ups-quick" style="margin-bottom:0" aria-label="Быстрый фильтр апселлов">' +
+    [['', 'Все · ' + scopeList.length], ['pending', 'Ждут подтверждения · ' + allPending], ['earned', 'Уже в зарплате · ' + allEarned]].map(function (o) { return '<button type="button" class="' + (f.status === o[0] ? 'on' : '') + '" data-act="ups-quick-status" data-status="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+    (openPendCnt > 0 ? '<button type="button" class="btn sm pri" data-act="ups-confirm-all">' + ic('check') + 'Подтвердить все (' + openPendCnt + ')</button>' : '') +
+    '</div><div class="toolbar" style="margin-bottom:14px"><div class="search">' + ic('search') + '<input class="inp" id="uf-q" placeholder="Бронь, номер, комментарий" value="' + esc(f.q) + '" data-uf="q" autocomplete="off"></div>' +
     (allScope ? '<input class="inp sm" type="month" id="uf-month" value="' + (f.month || '') + '" data-uf="month" aria-label="Месяц оформления" title="Месяц оформления">' : '') +
     '<input class="inp sm" type="date" id="uf-from" value="' + f.from + '" data-uf="from" aria-label="Дата с" title="Дата с">' +
     '<input class="inp sm" type="date" id="uf-to" value="' + f.to + '" data-uf="to" aria-label="Дата по" title="Дата по">' +
@@ -1779,8 +1895,13 @@ function upsRow(u) {
   var room = (u.roomFrom || u.roomTo) ? esc(u.roomFrom || '—') + ' → ' + esc(u.roomTo || '—') : '';
   var pm = u.payMonth && u.payMonth !== E.monthOf(u.date) ? ' · в расчёт за ' + mName(u.payMonth).toLowerCase() : '';
   var nTxt = u.nights && u.nights > 1 ? ' · ' + u.nights + ' ' + plural(u.nights, 'ночь', 'ночи', 'ночей') + ' по ' + money(Math.round((u.amount | 0) / u.nights)) : (u.nights === 1 && u.splitGroup ? ' · 1 ночь (часть брони)' : '');
+  var siblings = u.splitGroup ? (S.upsells || []).filter(function (x) { return x.splitGroup === u.splitGroup && x.id !== u.id; }) : [];
+  var sibLinks = siblings.map(function (x) {
+    var sm = upsellPayMonth(x);
+    return '<button type="button" class="sub-link" data-act="jump-month" data-m="' + sm + '">↔ часть в ' + MONTHS_PREP[+sm.slice(5) - 1].toLowerCase() + ' ' + sm.slice(0, 4) + (x.nights ? ' (' + x.nights + ' ноч.)' : '') + '</button>';
+  }).join(' ');
   var canConfirm = !closed && u.status === 'pending';
-  return '<div class="row row-ups' + (u.status === 'cancelled' ? ' muted' : '') + '"><div class="cell c-main"><span>' + bookingBtn(u.booking) + '</span><span class="d">' + esc(u.categoryName || '—') + ' · ' + dShort(u.date) + pm + nTxt + '</span></div>' +
+  return '<div class="row row-ups' + (u.status === 'cancelled' ? ' muted' : '') + '"><div class="cell c-main"><span>' + bookingBtn(u.booking) + '</span><span class="d">' + esc(u.categoryName || '—') + ' · ' + dShort(u.date) + pm + nTxt + '</span>' + (sibLinks ? '<span>' + sibLinks + '</span>' : '') + '</div>' +
     '<div class="cell c-mid"><span class="t" style="font-weight:500">' + money(u.amount) + '</span><span class="d">' + ruleTxt(u.ruleMode, u.ruleValue) + (u.rewardManual ? ' · сумма вручную' : '') + (room ? ' · ' + room : '') + (u.comment ? ' · ' + esc(u.comment) : '') + '</span></div>' +
     '<div class="c-status">' + statusPill(u.status, !closed, u.id) + '</div>' +
     '<div class="amount c-amt"' + (u.status === 'cancelled' ? ' style="text-decoration:line-through"' : '') + '>' + money(u.reward) + '<span class="d">вознаграждение</span></div>' +
@@ -1796,6 +1917,7 @@ function vSalary() {
   if (M.upsOverLimit > 0) sumRows.push(['Апселлы (полная сумма)', 'upsConfirmedRaw']);
   sumRows.push(['Апселлы (в расчёте)', 'upsConfirmed'], ['Начислено (до налога)', 'accrued'], ['Налог', 'tax']);
   if (M.bonusTotal > 0) sumRows.push(['Премии (чистыми)', 'bonusTotal']);
+  if (M.leavePay > 0) sumRows.push(['Отпуск и больничные', 'leavePay']);
   out += '<div class="card"><div class="card-h"><div><div class="eyebrow">Общий итог за месяц</div><h2 style="margin-top:4px">' + mName(m) + '</h2></div>' +
     (M.p1.closed && M.p2.closed ? '<span class="lock">' + ic('lock') + 'месяц закрыт</span>' : '<button class="btn sm" data-act="close-month">' + ic('lock') + 'Закрыть месяц</button>') + '</div>' +
     '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Показатель</th><th class="n">' + periodTitle(m, 1) + '</th><th class="n">' + periodTitle(m, 2) + '</th><th class="n">Итого</th></tr></thead><tbody>' +
@@ -1829,7 +1951,8 @@ function periodDetail(p) {
     '<dt>Ставка налога</dt><dd>' + pct(p.taxRate) + ' <span class="muted small">' + ({ closed: 'зафиксирована', override: 'для периода', history: 'по истории' }[p.taxSource]) + '</span></dt>' +
     '<dt>Налог' + (p.taxManual ? ' <span class="pill warn plain">вручную</span>' : '') + '</dt><dd>−' + money(p.tax) + '</dd>' +
     (p.taxManual ? '<dt class="muted small">Расчётный налог</dt><dd class="muted small">' + money(p.taxCalc) + '</dd>' : '') +
-    (p.bonusTotal > 0 ? '<dt>Премии (чистыми, без налога)</dt><dd>+' + money(p.bonusTotal) + '</dd>' : '') + '</dl>';
+    (p.bonusTotal > 0 ? '<dt>Премии (чистыми, без налога)</dt><dd>+' + money(p.bonusTotal) + '</dd>' : '') +
+    (p.leavePay > 0 ? '<dt>Отпуск / больничные (на руки)</dt><dd>+' + money(p.leavePay) + '</dd>' : '') + '</dl>';
   var upsOverNote = p.upsOverLimit > 0
     ? '<div class="note warn">' + ic('info') + '<div>Превышен лимит апселлов (' + money(p.upsCap) + '): сверх лимита ' + money(p.upsOverLimit) + ' зафиксированы в журнале, но не вошли в зарплату.</div></div>'
     : '';
@@ -1887,7 +2010,7 @@ function payRow(x) {
 function vMore() {
   return '<div class="head"><div class="head-l"><div class="eyebrow">Разделы</div><h1>Ещё</h1></div></div><div class="more-menu">' +
     [['payments', 'История выплат', 'wallet'], ['analytics', 'Аналитика', 'chart'], ['export', 'Экспорт и копии', 'download'], ['config', 'Настройки', 'gear']].map(function (n) { return '<a href="#' + n[0] + '">' + ic(n[2]) + n[1] + '</a>'; }).join('') + '</div>' +
-    '<div class="card stack"><div class="small muted">Тема оформления</div>' + themeSwitchHtml() + '</div>' +
+    '<div class="card stack"><div class="spread"><span class="small muted">Приватность на смене</span>' + privacyBtn() + '</div><div class="small muted">Тема оформления</div>' + themeSwitchHtml() + '</div>' +
     '<div class="card"><div class="spread"><span class="sync"></span>' + (S.meta.spreadsheetUrl ? '<a class="small" href="' + esc(S.meta.spreadsheetUrl) + '" target="_blank" rel="noopener">Открыть Google Таблицу</a>' : '') + '</div></div>';
 }
 
@@ -1919,7 +2042,7 @@ function vAnalytics() {
   var avgHourBase = totMin ? E.rnd(totBase * 60 / totMin) : null;
   var avgHourEff = totMin ? E.rnd((totBase + totUps + totBonuses) * 60 / totMin) : null;
   var bestShift = null;
-  var wdSum = [0, 0, 0, 0, 0, 0, 0], wdCnt = [0, 0, 0, 0, 0, 0, 0];
+  var wdSum = [0, 0, 0, 0, 0, 0, 0], wdCnt = [0, 0, 0, 0, 0, 0, 0], wdUpsSum = [0, 0, 0, 0, 0, 0, 0], wdUpsCnt = [0, 0, 0, 0, 0, 0, 0];
   C.forEach(function (c) {
     c.workedShifts.forEach(function (s) {
       var pay = E.shiftPay(s).total;
@@ -1928,6 +2051,15 @@ function vAnalytics() {
       wdSum[wi] += pay; wdCnt[wi]++;
     });
   });
+  S.upsells.forEach(function (u) {
+    var pm = u.payMonth || E.monthOf(u.date);
+    if (!mSet[pm] || u.date > today || (u.status !== 'confirmed' && u.status !== 'accrued')) return;
+    var wi = (E.fromISO(u.date).getDay() + 6) % 7;
+    wdUpsSum[wi] += u.reward | 0; wdUpsCnt[wi]++;
+  });
+  var upsPerShift = totShifts ? Math.round(totUpsRaw / totShifts) : 0;
+  var totTips = C.reduce(function (a, c) { return a + (c.tipsTotal || 0); }, 0);
+  var bestUpsDayIdx = -1; wdUpsSum.forEach(function (v, idx) { if (v > 0 && (bestUpsDayIdx < 0 || v > wdUpsSum[bestUpsDayIdx])) bestUpsDayIdx = idx; });
 
   var out = '<div class="head"><div class="head-l"><div class="eyebrow">Аналитика</div><h1>Статистика заработка</h1></div><div class="head-r"><div class="seg">' +
     [['6', '6 мес'], ['12', '12 мес'], ['24', '24 мес']].concat(dataYears().map(function (y) { return [y, y]; })).map(function (o) { return '<button class="' + (S.ui.ana === o[0] ? 'on' : '') + '" data-act="ana" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div></div></div>';
@@ -1941,9 +2073,9 @@ function vAnalytics() {
     '</div>';
 
   out += '<div class="grid g4">' +
-    tile('Средняя за смену', totShifts ? money(avgShift) : '—', 'часы и праздничные') +
-    tile('Праздничная доплата', totShifts ? money(totHolidayPay) : '—', 'за праздничные часы') +
-    tile('Премии (чистыми)', money(totBonuses), totBonusCount ? totBonusCount + ' ' + plural(totBonusCount, 'начисление', 'начисления', 'начислений') : 'не облагаются налогом') +
+    tile('Средняя за смену', totShifts ? money(avgShift) : '—', totShifts && upsPerShift ? '+ с апселлов ' + money(upsPerShift) + '/смена' : 'часы и праздничные') +
+    tile('Апселлы на 1 смену', totShifts ? money(upsPerShift) : '—', bestUpsDayIdx >= 0 ? 'лучший день: ' + ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'][bestUpsDayIdx] + ' (' + wdUpsCnt[bestUpsDayIdx] + ' шт.)' : 'эффективность смен') +
+    tile('Премии и чаевые', money(totBonuses + totTips), 'премии ' + money(totBonuses) + (totTips ? ' · чаевые ' + money(totTips) : '')) +
     tile('Лучшая смена', bestShift ? money(bestShift.pay) : '—', bestShift ? dShort(bestShift.date) : 'нет данных') +
     '</div>';
 
@@ -2055,10 +2187,10 @@ function vAnalytics() {
   var ay = (S.ui.anaYear && yrs.indexOf(S.ui.anaYear) >= 0) ? S.ui.anaYear : (yrs[yrs.length - 1] || String(new Date().getFullYear()));
   var yMonths = []; for (var yk = 1; yk <= 12; yk++) yMonths.push(ay + '-' + E.pad(yk));
   var YC = yMonths.map(earnedMonth);
-  var yNet = 0, yTax = 0, yMin = 0, yShifts = 0, yUps = 0, yUpsRaw = 0, yBonus = 0, bestMonth = null, bestShiftY = null;
+  var yNet = 0, yTax = 0, yMin = 0, yShifts = 0, yUps = 0, yUpsRaw = 0, yBonus = 0, yTips = 0, bestMonth = null, bestShiftY = null;
   YC.forEach(function (c) {
     yNet += c.net; yTax += c.tax; yMin += c.totalMin; yShifts += c.shiftCount;
-    yUps += c.upsConfirmed; yUpsRaw += c.upsConfirmedRaw; yBonus += c.bonusTotal;
+    yUps += c.upsConfirmed; yUpsRaw += c.upsConfirmedRaw; yBonus += c.bonusTotal; yTips += (c.tipsTotal || 0);
     if (c.net > 0 && (!bestMonth || c.net > bestMonth.net)) bestMonth = c;
     c.workedShifts.forEach(function (s) {
       var p = E.shiftPay(s).total;
@@ -2070,7 +2202,7 @@ function vAnalytics() {
     '<div class="grid g4">' +
     tile('На руки за ' + ay + ' год', money(yNet), bestMonth ? 'лучший месяц: ' + mName(bestMonth.month).toLowerCase() + ' (' + money(bestMonth.net) + ')' : 'пока нет данных', 'hero') +
     tile('Отработано за год', hrs(yMin), yShifts + ' ' + plural(yShifts, 'смена', 'смены', 'смен') + (bestShiftY ? ' · рекорд ' + money(bestShiftY.pay) : '')) +
-    tile('Апселлы и премии', money(yUps + yBonus), (yUpsRaw > yUps ? 'апселлы всего ' + money(yUpsRaw) + ' · ' : 'апселлы ' + money(yUps) + ' · ') + 'премии ' + money(yBonus)) +
+    tile('Апселлы и премии', money(yUps + yBonus), (yUpsRaw > yUps ? 'апселлы всего ' + money(yUpsRaw) + ' · ' : 'апселлы ' + money(yUps) + ' · ') + 'премии ' + money(yBonus) + (yTips ? ' · чаевые ' + money(yTips) : '')) +
     tile('Удержано НДФЛ', money(yTax), yNet + yTax > 0 ? 'до налога ' + money(yNet + yTax - yBonus) : 'за весь год') +
     '</div></div>';
 
@@ -2102,12 +2234,12 @@ function vExport() {
     (x.range === 'month' ? '<div>' + monthSwitch() + '</div>' : '') +
     (x.range === 'year' ? '<div class="inline">' + dataYears().map(function (y) { return '<button class="chip' + ((S.ui.month.slice(0, 4) === y) ? ' on' : '') + '" data-act="exp-year" data-v="' + y + '">' + y + '</button>'; }).join('') + '</div>' : '') +
     (x.range === 'custom' ? '<div class="inline"><div class="field"><label for="exp-from">С месяца</label><input class="inp sm" type="month" id="exp-from" value="' + (x.from || E.addMonths(curMonth(), -2)) + '" data-exp="from"></div><div class="field"><label for="exp-to">По месяц</label><input class="inp sm" type="month" id="exp-to" value="' + (x.to || curMonth()) + '" data-exp="to"></div></div>' : '') +
-    '<div class="chips">' + [['shifts', 'Рабочие смены'], ['upsells', 'Апселлы'], ['bonuses', 'Премии'], ['salary', 'Расчёт зарплаты'], ['payments', 'История выплат']].map(function (o) { return '<button class="chip' + (x.sets[o[0]] ? ' on' : '') + '" data-act="exp-set" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+    '<div class="chips">' + [['shifts', 'Рабочие смены'], ['upsells', 'Апселлы'], ['bonuses', 'Премии'], ['tips', 'Чаевые и кэш'], ['dayNotes', 'Отметки календаря'], ['salary', 'Расчёт зарплаты'], ['payments', 'История выплат']].map(function (o) { return '<button class="chip' + (x.sets[o[0]] ? ' on' : '') + '" data-act="exp-set" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
     '<div class="muted small">Выбранный период: ' + esc(expRangeTxt()) + '</div>' +
     '<div class="inline"><button class="btn pri" data-act="exp-xlsx">' + ic('file') + 'Excel (.xlsx)</button><button class="btn" data-act="exp-pdf">' + ic('file') + 'PDF-отчёт</button></div>' +
     '<div class="hint">В Excel каждая таблица — на своём листе; апселлы выгружаются с номерами бронирований, правилом и суммой вознаграждения по каждой записи.</div>' +
     '<div class="sep" style="height:1px;background:var(--line)"></div><div><h3>CSV</h3><div class="muted small">Один файл на таблицу, разделитель «;», открывается в Excel и Numbers</div></div>' +
-    '<div class="inline">' + [['shifts', 'Смены'], ['upsells', 'Апселлы'], ['bonuses', 'Премии'], ['salary', 'Расчёт'], ['payments', 'Выплаты']].map(function (o) { return '<button class="btn sm" data-act="exp-csv" data-v="' + o[0] + '">' + ic('download') + o[1] + '.csv</button>'; }).join('') + '</div></div>';
+    '<div class="inline">' + [['shifts', 'Смены'], ['upsells', 'Апселлы'], ['bonuses', 'Премии'], ['tips', 'Чаевые'], ['dayNotes', 'Календарь'], ['salary', 'Расчёт'], ['payments', 'Выплаты']].map(function (o) { return '<button class="btn sm" data-act="exp-csv" data-v="' + o[0] + '">' + ic('download') + o[1] + '.csv</button>'; }).join('') + '</div></div>';
   var bi = S.backup || {};
   out += '<div class="card stack"><div><h3>Резервные копии в Google Диске</h3><div class="muted small">Копия всей таблицы и файл JSON сохраняются в папку «Мой заработок — резервные копии».</div></div>' +
     '<div class="spread"><div class="cell"><span class="t">Ежедневная копия в 03:00</span><span class="d">хранятся последние 30 копий' + (S.settings.lastBackupAt ? ' · последняя: ' + dShort(E.toISO(new Date(S.settings.lastBackupAt))) + ' ' + E.pad(new Date(S.settings.lastBackupAt).getHours()) + ':' + E.pad(new Date(S.settings.lastBackupAt).getMinutes()) : ' · копий ещё не было') + '</span></div>' +
@@ -2126,7 +2258,7 @@ function expMonths() {
   var from, to;
   if (x.range === 'custom') { from = x.from || E.addMonths(curMonth(), -2); to = x.to || curMonth(); if (from > to) { var t = from; from = to; to = t; } }
   else {
-    var all = S.shifts.map(function (s) { return s.date.slice(0, 7); }).concat(S.upsells.map(function (u) { return u.payMonth || u.date.slice(0, 7); }), S.payments.map(function (p) { return p.month; }), S.bonuses.map(function (b) { return b.month; }));
+    var all = S.shifts.map(function (s) { return s.date.slice(0, 7); }).concat(S.upsells.map(function (u) { return u.payMonth || u.date.slice(0, 7); }), S.payments.map(function (p) { return p.month; }), S.bonuses.map(function (b) { return b.month; }), (S.tips || []).map(function (t) { return t.date.slice(0, 7); }), (S.dayNotes || []).map(function (d) { return d.date.slice(0, 7); }));
     if (!all.length) return [curMonth()];
     all.sort(); from = all[0]; to = all[all.length - 1];
   }
@@ -2249,7 +2381,7 @@ var ACTIONS = {
     if (sh) { var s = S.shifts.filter(function (x) { return x.id === sh.getAttribute('data-id'); })[0]; if (s) return openShiftDetails(s); }
     var dayShift = S.shifts.filter(function (x) { return x.date === el.getAttribute('data-date'); })[0];
     if (dayShift) return openShiftDetails(dayShift);
-    openShift(null, el.getAttribute('data-date'));
+    openDayModal(el.getAttribute('data-date'));
   },
   'ups-new': function () { openUpsell(null); },
   'ups-edit': function (el, id) { openUpsell(S.upsells.filter(function (u) { return u.id === id; })[0]); },
@@ -2261,7 +2393,27 @@ var ACTIONS = {
     putItem('upsells', u.id, Object.assign({}, u, { status: 'confirmed', updatedAt: Date.now() }));
     logAction('Апселл ' + u.booking + ' подтверждён в 1 клик'); toast('Апселл подтверждён');
   },
+  'ups-confirm-all': function () {
+    var todo = filteredUpsells().filter(function (u) { return u.status === 'pending' && !upsellPeriodClosed(u); });
+    if (!todo.length) return toast('Нет ожидающих апселлов');
+    var sum = todo.reduce(function (a, u) { return a + (u.reward | 0); }, 0);
+    ask({ title: 'Подтвердить все ожидающие (' + todo.length + ')?', text: 'Будут переведены в «Подтверждён» на общую сумму ' + money(sum) + '. Они войдут в расчёт второй половины месяца.', ok: 'Подтвердить все' }).then(function (ok) {
+      if (!ok) return;
+      var now = Date.now();
+      todo.forEach(function (u) { putItem('upsells', u.id, Object.assign({}, u, { status: 'confirmed', updatedAt: now })); });
+      logAction('Массово подтверждено апселлов: ' + todo.length + ' (' + money(sum) + ')');
+      toast('Подтверждено: ' + todo.length);
+    });
+  },
+  'jump-month': function (el) {
+    var m = el.getAttribute('data-m'); if (!m) return;
+    S.ui.month = m; S.ui.upsScope = 'month'; render();
+  },
   'copy-booking': function (el) { copyText(el.getAttribute('data-v'), 'Номер брони ' + el.getAttribute('data-v') + ' скопирован'); },
+  privacy: function () { togglePrivacy(); },
+  'tip-new': function () { openTip(null); },
+  'tip-edit': function (el, id) { openTip((S.tips || []).filter(function (t) { return t.id === id; })[0]); },
+  'tip-del': function (el, id) { deleteTip(id); },
   'uf-reset': function () { S.ui.uf = { q: '', month: '', from: '', to: '', cat: '', status: '', sort: S.ui.uf.sort }; render(); },
   'tax-save': function (el) { saveTaxOverride(el.getAttribute('data-key')); },
   'tax-reset': function (el) {
@@ -2434,6 +2586,7 @@ function openShift(s, date, confirm) {
     '<div class="hint full">Заполните одно поле — второе рассчитается из отработанного времени. Праздничные часы оплачиваются по ставке × коэффициент.</div></div>' +
     '<div id="sf-sugg" class="full"></div>' +
     '<div class="field full"><span class="lab">Статус смены</span><div class="seg" id="sf-status">' + ['planned', 'inprogress', 'done'].map(function (k) { return '<button type="button" data-st="' + k + '">' + SHIFT_ST[k] + '</button>'; }).join('') + '</div><div class="hint" id="sf-sthint"></div></div>' +
+    '<label class="hint inline full" style="gap:8px"><input type="checkbox" id="sf-extra"' + (s.extra ? ' checked' : '') + '> Подработка (дополнительная смена вне графика)</label>' +
     '<div class="field full"><label for="sf-comment">Комментарий</label><input class="inp" id="sf-comment" maxlength="200" value="' + esc(s.comment || '') + '" placeholder="необязательно"></div>' +
     '</div><div class="calc" id="sf-calc"></div><div class="ferr" id="sf-err"></div></form>' +
     '<div class="modal-f"><button class="btn" data-close type="button">Отмена</button><button class="btn pri" id="sf-save" type="button">' + (isNew ? 'Добавить смену' : 'Сохранить') + '</button></div>';
@@ -2519,7 +2672,7 @@ function openShift(s, date, confirm) {
       if (clash) return (err.textContent = 'Время пересекается со сменой ' + dShort(clash.date) + ' ' + clash.start + '–' + clash.end + '.');
       var now = Date.now(), id = s.id || uid();
       var data = { date: v.date, start: v.start, end: v.end, breakMin: v.brk, totalMin: r.sm.total, type: t, holidayMin: t === 'holiday' ? r.sm.total : t === 'partial' ? holMin : 0,
-        rate: r.rate, coef: r.coef, comment: $('#sf-comment', ov).value.trim(), createdAt: s.createdAt || now, updatedAt: now, status: status || 'planned' };
+        rate: r.rate, coef: r.coef, extra: $('#sf-extra', ov).checked, comment: $('#sf-comment', ov).value.trim(), createdAt: s.createdAt || now, updatedAt: now, status: status || 'planned' };
       // плановое время сохраняется один раз, когда смену отмечают отработанной с другим временем
       if (s.plannedStart) { data.plannedStart = s.plannedStart; data.plannedEnd = s.plannedEnd; data.plannedBreakMin = s.plannedBreakMin; }
       else if (!isNew && s.status !== 'done' && data.status === 'done' && (s.start !== data.start || s.end !== data.end || (s.breakMin || 0) !== data.breakMin)) { data.plannedStart = s.start; data.plannedEnd = s.end; data.plannedBreakMin = s.breakMin || 0; }
@@ -2694,9 +2847,10 @@ function openUpsell(u) {
           $('#u-split-info', ov).textContent = 'Все ' + n + ' ноч. останутся в ' + mName(pm).toLowerCase() + '. Двиньте ползунок, чтобы перекинуть часть на ' + mName(nextPm).toLowerCase() + '.';
         }
       }
-      var b = $('#u-book', ov).value.trim().toLowerCase();
-      var dup = b && S.upsells.filter(function (x) { return x.id !== u.id && String(x.booking).toLowerCase() === b; });
-      $('#u-warn', ov).innerHTML = dup && dup.length ? '<div class="note warn">' + ic('info') + '<div>По брони ' + esc($('#u-book', ov).value.trim()) + ' уже есть ' + dup.length + ' ' + plural(dup.length, 'запись', 'записи', 'записей') + ': ' + dup.map(function (x) { return esc(x.categoryName) + ' от ' + dShort(x.date); }).join(', ') + '. Проверьте, что это не повтор.</div></div>' : '';
+      var b = $('#u-book', ov).value.trim().toLowerCase(), curCatId = $('#u-cat', ov).value;
+      var dup = b && S.upsells.filter(function (x) { return x.id !== u.id && String(x.booking).toLowerCase() === b && (!u.splitGroup || x.splitGroup !== u.splitGroup); });
+      var exactDup = dup && dup.some(function (x) { return x.categoryId === curCatId; });
+      $('#u-warn', ov).innerHTML = dup && dup.length ? '<div class="note ' + (exactDup ? 'bad' : 'warn') + '">' + ic('info') + '<div>' + (exactDup ? '<b>Похоже на дубль!</b> ' : '') + 'По брони ' + esc($('#u-book', ov).value.trim()) + ' уже есть ' + dup.length + ' ' + plural(dup.length, 'запись', 'записи', 'записей') + ': ' + dup.map(function (x) { return esc(x.categoryName) + ' от ' + dShort(x.date); }).join(', ') + '. Проверьте, что это не повтор.</div></div>' : '';
       return { amt: amt, man: man, auto: auto, nights: n, split: sp };
     }
     function onStayDates() {
@@ -2857,6 +3011,38 @@ function deleteBonus(id) {
   if (isClosed(b.month, +b.half)) return toast('Период закрыт — откройте его, чтобы удалить премию');
   ask({ title: 'Удалить премию?', text: '«' + esc(b.title) + '» · ' + money(b.amount) + ' за ' + periodTitle(b.month, +b.half) + '. Расчёт зарплаты пересчитается.', ok: 'Удалить', danger: true }).then(function (k) {
     if (!k) return; delItem('bonuses', id); logAction('Удалена премия «' + b.title + '» (' + money(b.amount) + ')'); toast('Премия удалена');
+  });
+}
+
+/* ===== Чаевые и наличные ===== */
+function openTip(tp) {
+  var isNew = !tp;
+  tp = tp || { date: defaultShiftDate(), kind: 'tips', amount: null, comment: '' };
+  var html = mHead(isNew ? 'Новые чаевые / кэш' : 'Изменить запись') + '<form class="modal-b" novalidate><div class="form">' +
+    '<div class="field half-w"><label for="tp-date">Дата</label><input class="inp" type="date" id="tp-date" value="' + tp.date + '"></div>' +
+    '<div class="field half-w"><label for="tp-amt">Сумма, ' + curSym() + '</label><input class="inp" inputmode="decimal" id="tp-amt" value="' + moneyInput(tp.amount) + '" placeholder="0" autofocus></div>' +
+    '<div class="field full"><span class="lab">Тип</span><div class="seg" id="tp-kind">' + [['tips', 'Чаевые'], ['cash', 'Подработка (кэш)']].map(function (k) { return '<button type="button" data-k="' + k[0] + '"' + ((tp.kind || 'tips') === k[0] ? ' class="on"' : '') + '>' + k[1] + '</button>'; }).join('') + '</div></div>' +
+    '<div class="full note info">' + ic('info') + '<div>Учитываются отдельно от зарплаты на карту, не облагаются налогом и не влияют на лимит апселлов.</div></div>' +
+    '<div class="field full"><label for="tp-com">Комментарий</label><input class="inp" id="tp-com" maxlength="200" value="' + esc(tp.comment || '') + '" placeholder="необязательно"></div>' +
+    '</div><div class="ferr" id="tp-err"></div></form><div class="modal-f"><button class="btn" data-close type="button">Отмена</button><button class="btn pri" id="tp-save" type="button">' + (isNew ? 'Добавить' : 'Сохранить') + '</button></div>';
+  openModal(html, { narrow: true, onMount: function (ov) {
+    var kind = tp.kind || 'tips';
+    $$('#tp-kind button', ov).forEach(function (b) { b.onclick = function () { kind = b.getAttribute('data-k'); $$('#tp-kind button', ov).forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+    $('#tp-save', ov).onclick = function () {
+      var err = $('#tp-err', ov), d = $('#tp-date', ov).value, amt = parseMoney($('#tp-amt', ov).value);
+      if (!d) return (err.textContent = 'Укажите дату');
+      if (!amt) return (err.textContent = 'Укажите сумму больше нуля');
+      var now = Date.now(), id = tp.id || uid();
+      putItem('tips', id, { date: d, kind: kind, amount: amt, comment: $('#tp-com', ov).value.trim(), createdAt: tp.createdAt || now, updatedAt: now });
+      logAction((isNew ? 'Добавлены ' : 'Изменены ') + TIP_KIND[kind].toLowerCase() + ' ' + money(amt) + ' от ' + dShort(d));
+      closeModal(ov); toast(isNew ? 'Запись добавлена' : 'Сохранено');
+    };
+  } });
+}
+function deleteTip(id) {
+  var tp = (S.tips || []).filter(function (x) { return x.id === id; })[0]; if (!tp) return;
+  ask({ title: 'Удалить запись?', text: esc(TIP_KIND[tp.kind] || 'Чаевые') + ' · ' + money(tp.amount) + ' от ' + dShort(tp.date) + '.', ok: 'Удалить', danger: true }).then(function (k) {
+    if (!k) return; delItem('tips', id); logAction('Удалены ' + (TIP_KIND[tp.kind] || 'чаевые').toLowerCase() + ' (' + money(tp.amount) + ')'); toast('Удалено');
   });
 }
 
@@ -3058,6 +3244,18 @@ function dataset(kind, months) {
       rows: pl.map(function (p) { return [dShort(p.receivedDate), mName(p.month), periodTitle(p.month, +p.half), p.month.slice(0, 4), kop(p.amount), p.comment || '']; }),
       summary: { head: ['Период', 'Должно быть выплачено', 'Получено', 'Остаток (−) / переплата (+)', 'Статус'], rows: sum.map(function (r) { return [periodTitle(r.month, r.half) + ' ' + r.month.slice(0, 4), kop(r.expected), kop(r.received), kop(r.diff), PAYST[r.status].l]; }) } };
   }
+  if (kind === 'tips') {
+    var tl = (S.tips || []).filter(function (t) { return set[t.date.slice(0, 7)]; }).sort(function (a, b) { return a.date.localeCompare(b.date); });
+    return { name: 'Чаевые и кэш', money: [2], cols: [12, 18, 13, 30],
+      head: ['Дата', 'Тип', 'Сумма', 'Комментарий'],
+      rows: tl.map(function (t) { return [dShort(t.date), TIP_KIND[t.kind] || 'Чаевые', kop(t.amount), t.comment || '']; }) };
+  }
+  if (kind === 'dayNotes') {
+    var dl = (S.dayNotes || []).filter(function (d) { return set[d.date.slice(0, 7)]; }).sort(function (a, b) { return a.date.localeCompare(b.date); });
+    return { name: 'Отметки календаря', money: [2], cols: [12, 18, 15, 34],
+      head: ['Дата', 'Статус дня', 'Отпуск/бол., ₽', 'Заметка'],
+      rows: dl.map(function (d) { return [dShort(d.date), (DAY_KIND[d.kind] && DAY_KIND[d.kind][0]) || 'Заметка', kop(d.pay || 0), d.note || '']; }) };
+  }
 }
 function fileStamp() { var ms = expMonths(); return ms.length === 1 ? ms[0] : ms[0] + '_' + ms[ms.length - 1]; }
 function mimeOf(name) { var e = name.split('.').pop(); return { xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', csv: 'text/csv', pdf: 'application/pdf', json: 'application/json' }[e] || 'application/octet-stream'; }
@@ -3089,7 +3287,7 @@ function saveFile(filename, data) {
     ov._onClose = function () { setTimeout(function () { URL.revokeObjectURL(url); }, 60000); resolve(done); };
   });
 }
-function selectedSets() { var s = S.ui.exp.sets; return ['shifts', 'upsells', 'bonuses', 'salary', 'payments'].filter(function (k) { return s[k]; }); }
+function selectedSets() { var s = S.ui.exp.sets; return ['shifts', 'upsells', 'bonuses', 'tips', 'dayNotes', 'salary', 'payments'].filter(function (k) { return s[k]; }); }
 
 function exportXlsx() {
   var sets = selectedSets(); if (!sets.length) return toast('Выберите хотя бы одну таблицу');
