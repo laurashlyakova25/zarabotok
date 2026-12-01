@@ -263,7 +263,7 @@
 var APP_TITLE = 'Мой заработок';
 var BACKUP_FOLDER = 'Мой заработок — резервные копии';
 var EXPORT_FOLDER = 'Мой заработок — экспорт';
-var SCHEMA_VERSION = '5';
+var SCHEMA_VERSION = '6';
 var KEEP_AUTO_BACKUPS = 30;
 
 var SHIFT_STATUS_RU = { planned: 'Запланирована', inprogress: 'В процессе', done: 'Отработана' };
@@ -298,7 +298,8 @@ var SCHEMA = {
     col('_in', 'Входит в зарплату', 'text', { calc: function (o) { return (o.status === 'confirmed' || o.status === 'accrued') ? 'да' : 'нет'; } }),
     col('roomFrom', 'Исходная категория номера', 'text', { w: 150 }), col('roomTo', 'Новая категория номера', 'text', { w: 150 }),
     col('checkIn', 'Заезд', 'text'), col('checkOut', 'Выезд', 'text'), col('comment', 'Комментарий', 'text', { w: 220 }),
-    col('createdAt', 'Создано', 'ts'), col('updatedAt', 'Изменено', 'ts')] },
+    col('createdAt', 'Создано', 'ts'), col('updatedAt', 'Изменено', 'ts'),
+    col('nights', 'Ночей', 'int'), col('splitGroup', 'ID разделения', 'text', { w: 110 })] },
   payments: { sheet: 'История выплат', width: 130, cols: [
     col('id', 'ID', 'text', { w: 90 }), col('receivedDate', 'Дата получения', 'text'), col('month', 'Расчётный месяц', 'text'), col('half', 'Половина месяца', 'int'),
     col('amount', 'Получено, ₽', 'money'), col('comment', 'Комментарий', 'text', { w: 220 }), col('createdAt', 'Создано', 'ts'), col('updatedAt', 'Изменено', 'ts')] },
@@ -327,6 +328,8 @@ var SETTINGS_SHEET = 'Настройки';
 var SETTINGS_KEYS = [
   ['displayName', 'Имя в приветствии', 'text'], ['currency', 'Валюта (код ISO)', 'text'], ['splitDay', 'Последний день первой половины месяца', 'int'],
   ['upsellHalf', 'Половина месяца для апселлов (1 или 2)', 'int'], ['upsellCap', 'Лимит апселлов в месяц (до налога), ₽', 'money'],
+  ['monthlyGoal', 'Цель на месяц (на руки), ₽', 'money'], ['payDay1', 'День аванса (за 1–15)', 'int'], ['payDay2', 'День зарплаты (за 16–кон.)', 'int'],
+  ['scheduleType', 'График смен (2/2, 5/2)', 'text'], ['scheduleAnchor', 'Опорная дата графика', 'text'], ['shiftTemplatesJson', 'Шаблоны смен (JSON)', 'text'],
   ['autoBackup', 'Ежедневная резервная копия', 'bool'], ['lastBackupAt', 'Последняя резервная копия', 'ts'],
   ['version', 'Версия данных', 'int'], ['createdAt', 'Создано', 'ts'], ['updatedAt', 'Изменено', 'ts']];
 var SHEET_ORDER = ['shifts', 'upsells', 'bonuses', SETTINGS_SHEET, 'hourlyRates', 'taxRates', 'payments', 'periods', 'log', 'categories', 'holidayCoefs', 'holidays'];
@@ -521,6 +524,9 @@ function loadState_() {
     settings = {
       version: kv.version || 1, displayName: kv.displayName || '', currency: kv.currency || 'RUB', splitDay: kv.splitDay || 15, upsellHalf: kv.upsellHalf || 2,
       upsellCap: kv.upsellCap != null ? kv.upsellCap : 3893100,
+      monthlyGoal: kv.monthlyGoal != null ? kv.monthlyGoal : 0,
+      payDay1: kv.payDay1 || 29, payDay2: kv.payDay2 || 14,
+      scheduleType: kv.scheduleType || '', scheduleAnchor: kv.scheduleAnchor || '', shiftTemplatesJson: kv.shiftTemplatesJson || '',
       autoBackup: !!kv.autoBackup, lastBackupAt: kv.lastBackupAt || null, createdAt: kv.createdAt || null, updatedAt: kv.updatedAt || null,
       hourlyRates: hourly, holidayCoefs: readKind_('holidayCoefs'), taxRates: readKind_('taxRates'), categories: readKind_('categories'),
       holidays: readKind_('holidays').map(function (h) { return h.date; }).filter(String).sort()
@@ -619,8 +625,10 @@ function validateItem_(kind, o) {
 function writeSettings_(s) {
   var old = readSettingsKV_();
   writeSettingsKV_({ displayName: s.displayName, currency: s.currency, splitDay: s.splitDay, upsellHalf: s.upsellHalf,
-    upsellCap: s.upsellCap != null ? s.upsellCap : 3893100, autoBackup: !!s.autoBackup,
-    lastBackupAt: old.lastBackupAt || null, version: s.version || 1, createdAt: s.createdAt || old.createdAt || Date.now(), updatedAt: Date.now() });
+    upsellCap: s.upsellCap != null ? s.upsellCap : 3893100, monthlyGoal: s.monthlyGoal != null ? s.monthlyGoal : 0,
+    payDay1: s.payDay1 || 29, payDay2: s.payDay2 || 14,
+    scheduleType: s.scheduleType || '', scheduleAnchor: s.scheduleAnchor || '', shiftTemplatesJson: s.shiftTemplatesJson || '',
+    autoBackup: !!s.autoBackup, lastBackupAt: old.lastBackupAt || null, version: s.version || 1, createdAt: s.createdAt || old.createdAt || Date.now(), updatedAt: Date.now() });
   writeAll_('hourlyRates', sortHist_(s.hourlyRates || []));
   writeAll_('holidayCoefs', sortHist_(s.holidayCoefs || []));
   writeAll_('taxRates', sortHist_(s.taxRates || []));
