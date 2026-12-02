@@ -7,8 +7,24 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F6F2E9",
-  "theme_color": "#1E4A37",
+  "background_color": "#090714",
+  "theme_color": "#A855F7",
+  "shortcuts": [
+    {
+      "name": "+ Новый апселл",
+      "short_name": "+ Апселл",
+      "description": "Быстро добавить апселл",
+      "url": "./?act=upsell#upsells",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "+ Новая смена",
+      "short_name": "+ Смена",
+      "description": "Быстро добавить смену",
+      "url": "./?act=shift#shifts",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
   "icons": [
     {
       "src": "icon-192.png",

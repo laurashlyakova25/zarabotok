@@ -104,7 +104,7 @@ body { margin: 0; } img { max-width: 100%; } [hidden] { display: none !important
 :root[data-theme="dark"][data-palette="cyber"] { --bg: #070B18; --bg-glow: radial-gradient(ellipse 85% 55% at 15% -10%, rgba(99,102,241,.24), transparent 60%), radial-gradient(ellipse 70% 50% at 92% 10%, rgba(56,189,248,.18), transparent 58%); --surface: rgba(15,23,46,.74); --surface-solid: #0F172E; --fg: #EEF2FF; --muted: #93A4D0; --accent: #818CF8; --accent-ink: #090E29; --accent-soft: rgba(129,140,248,.18); --info: #38BDF8; --info-soft: rgba(56,189,248,.15); --s1: #818CF8; --s2: #38BDF8; --s3: #C084FC; --s4: #F472B6; --hero-bg: linear-gradient(135deg, rgba(30,27,75,.95) 0%, rgba(67,56,202,.92) 48%, rgba(14,116,144,.90) 100%); --tile-hero-bg: linear-gradient(135deg, #1E1B4B 0%, #4338CA 55%, #0E7490 100%); }
 
 * { box-sizing: border-box; }
-html, body { min-height: 100%; }
+html, body { min-height: 100%; max-width: 100%; overflow-x: clip; }
 body { background-color: var(--bg); background-image: var(--bg-glow); background-attachment: fixed; color: var(--fg); font-family: var(--ff-ui); font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
 button, input, select, textarea { font: inherit; color: inherit; }
 .num, td.n, .tab { font-variant-numeric: tabular-nums; }
@@ -152,8 +152,9 @@ a { color: var(--accent); }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); display: inline-block; }
 .dot.ok { background: var(--good); } .dot.busy { background: var(--warn); } .dot.err { background: var(--bad); }
 
-.main { min-width: 0; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-.wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+.main { min-width: 0; max-width: 100%; overflow-x: clip; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1180px; width: 100%; min-width: 0; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+.wrap > * { min-width: 0; max-width: 100%; }
 @media (min-width: 900px) { .main { padding-left: 36px; padding-right: 36px; } }
 
 .bottom { display: none; }
@@ -447,7 +448,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .hero-prog { margin-top: 6px; display: flex; flex-direction: column; gap: 5px; }
 .hero-prog-bar { height: 6px; border-radius: 999px; background: rgba(255,255,255,.16); overflow: hidden; }
 .hero-prog-bar > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #E9D5FF 0%, #F0ABFC 55%, #F472B6 100%); box-shadow: 0 0 14px rgba(240, 171, 252, .65); transition: width .3s ease; }
-.hero-prog-lbl { display: flex; justify-content: space-between; font-size: 11.5px; color: rgba(255,255,255,.76); font-variant-numeric: tabular-nums; }
+.hero-prog-lbl { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 10px; font-size: 11.5px; color: rgba(255,255,255,.76); font-variant-numeric: tabular-nums; }
 .hero-sub { display: flex; gap: 0; margin-top: 10px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.18); }
 .hero-sub > div { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .hero-sub > div + div { padding-left: 14px; margin-left: 14px; border-left: 1px solid rgba(255,255,255,.18); }
@@ -481,10 +482,34 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .live-foot b { color: var(--fg); font-weight: 600; }
 @media (max-width: 560px) { .live-money { text-align: left; margin-left: 0; width: 100%; } }
 .next-shift { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 13px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; box-shadow: var(--shadow); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
-.next-shift .ns-l { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.next-shift .ns-l { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1 1 220px; }
+.next-shift .ns-l > div { min-width: 0; }
 .next-shift .ns-ic { width: 34px; height: 34px; border-radius: 11px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; flex: none; }
 .next-shift .ns-ic svg { width: 17px; height: 17px; }
 .next-shift .ns-r { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+@media (max-width: 640px) {
+  .head { gap: 12px; }
+  .head-r { width: 100%; gap: 8px; }
+  .head-r .monthsw { flex: 1 1 100%; justify-content: space-between; }
+  .head-r .seg { width: 100%; }
+  .head-r .seg button { flex: 1 1 auto; text-align: center; padding: 7px 9px; font-size: 12.5px; }
+  .head-r .btn { flex: 1 1 auto; height: 38px; padding: 0 13px; font-size: 13px; }
+  .card { padding: 16px; border-radius: 18px; }
+  .grid { gap: 10px; }
+  .tile { padding: 13px 14px; border-radius: 16px; }
+  .tile .k { font-size: 11.5px; line-height: 1.25; }
+  .tile .v { font-size: clamp(18px, 5vw, 22px); }
+  .tile .s { font-size: 11px; }
+  .ups-quick { width: 100%; }
+  .ups-quick button { flex: 1 1 auto; padding: 6px 8px; font-size: 12px; }
+  .home-actions { width: 100%; gap: 7px; }
+  .home-actions .btn { flex: 1 1 auto; min-width: 0; height: 36px; padding: 0 10px; font-size: 12.5px; gap: 5px; }
+  .next-shift { padding: 12px 14px; }
+  .next-shift .ns-r { width: 100%; justify-content: space-between; margin-left: 0; padding-top: 8px; border-top: 1px solid var(--line); }
+  .periods, .panel { padding: 16px 16px 10px; }
+  .ana-cat-s { flex-wrap: wrap; gap: 3px 10px; }
+  .tbl-wrap { margin: 0; }
+}
 .cap-box { background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
 .cap-box.over { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); background: color-mix(in srgb, var(--warn) 8%, var(--surface-2)); }
 .cap-bar { height: 9px; border-radius: 999px; background: color-mix(in srgb, var(--fg) 10%, transparent); overflow: hidden; display: flex; }
@@ -1007,7 +1032,7 @@ var DAY_KIND = {
   sick: ['Больничный', 'sick'],
   off: ['Отгул / выходной', 'off']
 };
-var TIP_KIND = { tips: 'Чаевые', cash: 'Подработка (кэш)' };
+var TIP_KIND = { tips: 'Поощрение', cash: 'Подработка (кэш)' };
 function dayNoteOf(iso) { return (S.dayNotes || []).filter(function (d) { return d.date === iso; })[0] || null; }
 function goalNeedHint(need, month) {
   if (!(need > 0)) return '';
@@ -1170,6 +1195,16 @@ function writeStateCache(st) {
     }));
   } catch (e) { }
 }
+var _pendingAct = (function () { try { return new URLSearchParams(location.search).get('act') || ''; } catch (e) { return ''; } })();
+function runShortcutAction() {
+  if (!_pendingAct || !S.ready || !S.settings) return;
+  var a = _pendingAct; _pendingAct = '';
+  try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { }
+  setTimeout(function () {
+    if (a === 'upsell') openUpsell(null);
+    else if (a === 'shift') openShift(null, defaultShiftDate());
+  }, 40);
+}
 function clearStateCache() { try { localStorage.removeItem(STATE_CACHE_KEY); } catch (e) { } }
 function useCachedState() {
   var c = readStateCache();
@@ -1177,7 +1212,7 @@ function useCachedState() {
   S.settings = c.settings; S.periods = c.periods || {}; S.shifts = c.shifts || []; S.upsells = c.upsells || []; S.payments = c.payments || []; S.bonuses = c.bonuses || []; S.tips = c.tips || []; S.dayNotes = c.dayNotes || [];
   S.log = c.log || []; S.rev = c.rev || 0; S.meta = c.meta || {}; S.cachedAt = c.cachedAt || null;
   S.ready = true; S.stale = true; S.loadErr = null;
-  invalidate(); render(); setSync();
+  invalidate(); render(); setSync(); runShortcutAction();
   return true;
 }
 var CONN = readConn();
@@ -1268,7 +1303,7 @@ function applyState(st) {
   S.settings = st.settings; S.periods = st.periods || {}; S.shifts = st.shifts || []; S.upsells = st.upsells || []; S.payments = st.payments || []; S.bonuses = st.bonuses || []; S.tips = st.tips || []; S.dayNotes = st.dayNotes || [];
   S.log = st.log || []; S.rev = st.rev; S.meta = st.meta || {}; S.ready = true; S.stale = false; S.syncErr = false; S.cachedAt = null; S.loadErr = null; S.lastSync = Date.now();
   writeStateCache(st);
-  invalidate(); render(); setSync();
+  invalidate(); render(); setSync(); runShortcutAction();
 }
 function reload(force) {
   if (!hasGas() || (S.pending && !force)) return Promise.resolve();
@@ -1651,7 +1686,7 @@ function nextShiftHtml() {
   var s = nx.shift, p = E.shiftPay(s), taxRate = shiftTaxRate(s), netTotal = Math.round(p.total * (1 - taxRate / 100));
   return '<section class="next-shift" data-next-id="' + esc(s.id) + '" aria-label="Следующая смена">' +
     '<div class="ns-l"><div class="ns-ic">' + ic('clock') + '</div><div>' +
-    '<div class="t"><b>Следующая смена · ' + relShiftDay(s.date) + '</b> · ' + s.start + ' – ' + s.end + (s.extra ? ' <span class="pill acc plain">Подработка</span>' : '') + '</div>' +
+    '<div class="t"><b>Следующая смена · ' + relShiftDay(s.date) + '</b> · <span style="white-space:nowrap">' + s.start + ' – ' + s.end + '</span>' + (s.extra ? ' <span class="pill acc plain">Подработка</span>' : '') + '</div>' +
     '<div class="d">к оплате ' + hrs(p.totalMin) + (s.breakMin ? ' · перерыв ' + s.breakMin + ' мин' : '') + ' · ~' + liveMoney(netTotal) + ' на руки' + (s.comment ? ' · ' + esc(s.comment) : '') + '</div></div></div>' +
     '<div class="ns-r"><span class="pill info" data-next-cd="' + esc(s.id) + '">' + fmtCountdown(nx.startMs - now) + '</span>' +
     '<button type="button" class="linkbtn" data-act="shift-edit" data-id="' + esc(s.id) + '">Открыть</button></div></section>';
@@ -1749,13 +1784,13 @@ function openMonthSummary(m) {
   var totalWithTips = M.net + (M.tipsTotal || 0);
   var lines = [
     '📊 Итоги — ' + mName(m),
-    '💳 На карту (на руки): ' + plainMoney(M.net) + (M.tipsTotal > 0 ? ' (всего с чаевыми: ' + plainMoney(totalWithTips) + ')' : ''),
+    '💳 На карту (на руки): ' + plainMoney(M.net) + (M.tipsTotal > 0 ? ' (с поощрениями: ' + plainMoney(totalWithTips) + ')' : ''),
     '🕒 Смены: ' + M.shiftCount + ' шт. · ' + hrs(M.totalMin) + ' · база ' + plainMoney(M.base),
     '✨ Апселлы: ' + plainMoney(M.upsConfirmed) + ' (' + M.upsCountConfirmed + ' шт.' + (M.upsOverLimit > 0 ? ', всего продано наград ' + plainMoney(M.upsConfirmedRaw) + ', лимит ' + plainMoney(M.upsCap) : '') + ')'
   ];
   if (M.bonusTotal > 0) lines.push('🎁 Премии: ' + plainMoney(M.bonusTotal));
   if (M.leavePay > 0) lines.push('🗓 Отпуск / больничный: ' + plainMoney(M.leavePay));
-  if (M.tipsTotal > 0) lines.push('💵 Чаевые / кэш: ' + plainMoney(M.tipsTotal));
+  if (M.tipsTotal > 0) lines.push('💵 Поощрения (без налога): ' + plainMoney(M.tipsTotal));
   if (M.tax > 0) lines.push('📉 Налог: −' + plainMoney(M.tax));
   if (paid > 0) lines.push('✅ Выплачено: ' + plainMoney(paid) + (left > 0 ? ' · осталось ' + plainMoney(left) : ''));
   if (prev.net > 0 && earned.net > 0) {
@@ -1768,7 +1803,7 @@ function openMonthSummary(m) {
   var html = mHead('Итоги · ' + mName(m), 'Сводка месяца и текст для заметок / Telegram') +
     '<div class="modal-b">' +
     '<div class="grid g2">' +
-    tile('На руки на карту', money(M.net), M.tipsTotal > 0 ? 'с чаевыми ' + money(totalWithTips) : 'за весь месяц', 'hero') +
+    tile('На руки на карту', money(M.net), M.tipsTotal > 0 ? 'с поощрениями ' + money(totalWithTips) : 'за весь месяц', 'hero') +
     tile('Смены и апселлы', M.shiftCount + ' ' + plural(M.shiftCount, 'смена', 'смены', 'смен') + ' · ' + hrs(M.totalMin), 'апселлы ' + money(M.upsConfirmed) + (M.bonusTotal ? ' · премии ' + money(M.bonusTotal) : '')) +
     '</div>' +
     '<div><div class="lab" style="margin-bottom:6px">Готовый текст для копирования</div><pre class="sum-pre" id="ms-txt">' + esc(summaryText) + '</pre></div>' +
@@ -1836,7 +1871,7 @@ function vHome() {
 
   // Шапка: приветствие, месяц, быстрые действия
   out += '<div class="home-top"><div class="home-greet"><span>' + greet + (name ? ', ' + esc(name) : '') + '</span><div style="display:flex;align-items:center;gap:8px"><span class="muted">' + dDM(today) + ', ' + WD[now.getDay()].toLowerCase() + '</span>' + privacyBtn(true) + themeCycleBtn() + '</div></div>' +
-    '<div class="home-bar">' + monthSwitch() + '<div class="home-actions"><button class="btn sm pri" data-act="shift-new">' + ic('plus') + 'Смена</button><button class="btn sm" data-act="ups-new">' + ic('plus') + 'Апселл</button><button class="btn sm" data-act="tip-new">' + ic('plus') + 'Чаевые</button><button class="btn sm" data-act="pay-new" data-month="' + m + '">' + ic('plus') + 'Выплата</button><button class="btn sm" data-act="month-summary">' + ic('file') + 'Итоги</button></div></div></div>';
+    '<div class="home-bar">' + monthSwitch() + '<div class="home-actions"><button class="btn sm pri" data-act="shift-new">' + ic('plus') + 'Смена</button><button class="btn sm" data-act="ups-new">' + ic('plus') + 'Апселл</button><button class="btn sm" data-act="tip-new">' + ic('plus') + 'Поощрение</button><button class="btn sm" data-act="pay-new" data-month="' + m + '">' + ic('plus') + 'Выплата</button><button class="btn sm" data-act="month-summary">' + ic('file') + 'Итоги</button></div></div></div>';
   out += liveShiftsHtml() || nextShiftHtml();
 
   // Блок 1. Осталось получить (по каждой половине отдельно — переплата одной половины не уменьшает другую)
@@ -1865,7 +1900,7 @@ function vHome() {
     '<div class="hero-sub"><div><span>Зарплата за смены</span><b>' + money(earned.base) + '</b></div><div><span>Апселлы в расчёте</span><b>' + money(earned.upsConfirmed) + '</b></div>' +
     (earned.bonusTotal > 0 ? '<div><span>Премии (чистыми)</span><b>+' + money(earned.bonusTotal) + '</b></div>' : '') +
     (earned.leavePay > 0 ? '<div><span>Отпуск / больничный</span><b>+' + money(earned.leavePay) + '</b></div>' : '') +
-    (earned.tipsTotal > 0 ? '<div><span>Чаевые / кэш</span><b>+' + money(earned.tipsTotal) + '</b></div>' : '') +
+    (earned.tipsTotal > 0 ? '<div><span>Поощрения (без налога)</span><b>+' + money(earned.tipsTotal) + '</b></div>' : '') +
     '<div><span>Налог</span><b>' + (earned.tax ? '−' : '') + money(earned.tax) + '</b></div><div><span>Выплачено</span><b>' + money(paidMonth) + '</b></div></div></section>';
 
   // Блок 2. Статистика за месяц
@@ -1880,13 +1915,13 @@ function vHome() {
   var totLeft = Math.max(0, M.p1.net - ps1.received) + Math.max(0, M.p2.net - ps2.received);
   var totPaySub = paidMonth > 0 ? '<span class="psub">получено ' + money(paidMonth) + (totLeft > 0 ? ' · ост. ' + money(totLeft) : ' · выплачено') + '</span>' : '';
   var monthTips = (S.tips || []).filter(function (tp) { return tp.date && tp.date.slice(0, 7) === m; }).sort(function (a, b) { return b.date.localeCompare(a.date); });
-  out += '<section class="periods"><div class="sec-h"><h3>Начисления за месяц</h3><div class="inline" style="gap:12px"><button type="button" class="linkbtn small" data-act="bonus-new" data-month="' + m + '">+ Премия</button><button type="button" class="linkbtn small" data-act="tip-new">+ Чаевые</button><a href="#payments" class="small">Выплаты</a><a href="#salary" class="small">Подробный расчёт</a></div></div>' +
+  out += '<section class="periods"><div class="sec-h"><h3>Начисления за месяц</h3><div class="inline" style="gap:12px"><button type="button" class="linkbtn small" data-act="bonus-new" data-month="' + m + '">+ Премия</button><button type="button" class="linkbtn small" data-act="tip-new">+ Поощрение</button><a href="#payments" class="small">Выплаты</a><a href="#salary" class="small">Подробный расчёт</a></div></div>' +
     '<div class="prow prow-head" aria-hidden="true"><span></span><span>Начислено</span><span>Налог</span><span>На руки</span></div>' +
     periodRow(M.p1, ps1) + periodRow(M.p2, ps2) +
     '<div class="prow prow-total"><div class="pname"><b>Итого на карту</b>' + ((M.bonusTotal || M.leavePay) ? '<span>' + [M.bonusTotal ? 'премии +' + money(M.bonusTotal) : '', M.leavePay ? 'отпуск/бол. +' + money(M.leavePay) : ''].filter(Boolean).join(', ') + '</span>' : '') + '</div><div class="pv"><span class="pl">Начислено</span>' + money(M.accrued) + '</div><div class="pv"><span class="pl">Налог</span>' + (M.tax ? '−' : '') + money(M.tax) + '</div><div class="pv net"><span class="pl">На руки</span>' + money(M.net) + totPaySub + '</div></div>' +
-    (M.tipsTotal > 0 ? '<div class="bonus-box"><div class="spread"><span class="small muted">Чаевые и кэш отдельно (' + monthTips.length + ') · <b>всего с картой ' + money(M.net + M.tipsTotal) + '</b></span><b class="small">+' + money(M.tipsTotal) + '</b></div>' +
+    (M.tipsTotal > 0 ? '<div class="bonus-box"><div class="spread"><span class="small muted">Поощрения без налога (' + monthTips.length + ') · <b>всего за месяц ' + money(M.net + M.tipsTotal) + '</b></span><b class="small">+' + money(M.tipsTotal) + '</b></div>' +
       monthTips.map(function (tp) {
-        return '<div class="bonus-row"><div><div class="bt">' + esc(TIP_KIND[tp.kind] || 'Чаевые') + ' · ' + dShort(tp.date) + '</div>' + (tp.comment ? '<div class="bd">' + esc(tp.comment) + '</div>' : '') + '</div><div class="ba">+' + money(tp.amount) + '</div><div class="acts"><button class="icon-btn" data-act="tip-edit" data-id="' + tp.id + '" aria-label="Изменить">' + ic('edit') + '</button><button class="icon-btn danger" data-act="tip-del" data-id="' + tp.id + '" aria-label="Удалить">' + ic('trash') + '</button></div></div>';
+        return '<div class="bonus-row"><div><div class="bt">' + esc(TIP_KIND[tp.kind] || 'Поощрение') + ' · ' + dShort(tp.date) + '</div>' + (tp.comment ? '<div class="bd">' + esc(tp.comment) + '</div>' : '') + '</div><div class="ba">+' + money(tp.amount) + '</div><div class="acts"><button class="icon-btn" data-act="tip-edit" data-id="' + tp.id + '" aria-label="Изменить">' + ic('edit') + '</button><button class="icon-btn danger" data-act="tip-del" data-id="' + tp.id + '" aria-label="Удалить">' + ic('trash') + '</button></div></div>';
       }).join('') + '</div>' : '') + '</section>';
 
   // Динамика (один график с переключателем)
@@ -2452,7 +2487,7 @@ function vAnalytics() {
   out += '<div class="grid g4">' +
     tile('Средняя за смену', totShifts ? money(avgShift) : '—', totShifts && upsPerShift ? '+ с апселлов ' + money(upsPerShift) + '/смена' : 'часы и праздничные') +
     tile('Апселлы на 1 смену', totShifts ? money(upsPerShift) : '—', bestUpsDayIdx >= 0 ? 'лучший день: ' + ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'][bestUpsDayIdx] + ' (' + wdUpsCnt[bestUpsDayIdx] + ' шт.)' : 'эффективность смен') +
-    tile('Премии и чаевые', money(totBonuses + totTips), 'премии ' + money(totBonuses) + (totTips ? ' · чаевые ' + money(totTips) : '')) +
+    tile('Премии и поощрения', money(totBonuses + totTips), 'премии ' + money(totBonuses) + (totTips ? ' · поощрения ' + money(totTips) : '')) +
     tile('Лучшая смена', bestShift ? money(bestShift.pay) : '—', bestShift ? dShort(bestShift.date) : 'нет данных') +
     '</div>';
 
@@ -2600,7 +2635,7 @@ function vAnalytics() {
     '<div class="grid g4">' +
     tile('На руки за ' + ay + ' год', money(yNet), bestMonth ? 'лучший месяц: ' + mName(bestMonth.month).toLowerCase() + ' (' + money(bestMonth.net) + ')' : 'пока нет данных', 'hero') +
     tile('Отработано за год', hrs(yMin), yShifts + ' ' + plural(yShifts, 'смена', 'смены', 'смен') + (bestShiftY ? ' · рекорд ' + money(bestShiftY.pay) : '')) +
-    tile('Апселлы и премии', money(yUps + yBonus), (yUpsRaw > yUps ? 'апселлы всего ' + money(yUpsRaw) + ' · ' : 'апселлы ' + money(yUps) + ' · ') + 'премии ' + money(yBonus) + (yTips ? ' · чаевые ' + money(yTips) : '')) +
+    tile('Апселлы и премии', money(yUps + yBonus), (yUpsRaw > yUps ? 'апселлы всего ' + money(yUpsRaw) + ' · ' : 'апселлы ' + money(yUps) + ' · ') + 'премии ' + money(yBonus) + (yTips ? ' · поощрения ' + money(yTips) : '')) +
     tile('Удержано НДФЛ', money(yTax), yNet + yTax > 0 ? 'до налога ' + money(yNet + yTax - yBonus) : 'за весь год') +
     '</div></div>';
 
@@ -2633,12 +2668,12 @@ function vExport() {
     (x.range === 'month' ? '<div>' + monthSwitch() + '</div>' : '') +
     (x.range === 'year' ? '<div class="inline">' + dataYears().map(function (y) { return '<button class="chip' + ((S.ui.month.slice(0, 4) === y) ? ' on' : '') + '" data-act="exp-year" data-v="' + y + '">' + y + '</button>'; }).join('') + '</div>' : '') +
     (x.range === 'custom' ? '<div class="inline"><div class="field"><label for="exp-from">С месяца</label><input class="inp sm" type="month" id="exp-from" value="' + (x.from || E.addMonths(curMonth(), -2)) + '" data-exp="from"></div><div class="field"><label for="exp-to">По месяц</label><input class="inp sm" type="month" id="exp-to" value="' + (x.to || curMonth()) + '" data-exp="to"></div></div>' : '') +
-    '<div class="chips">' + [['shifts', 'Рабочие смены'], ['upsells', 'Апселлы'], ['bonuses', 'Премии'], ['tips', 'Чаевые и кэш'], ['dayNotes', 'Отметки календаря'], ['salary', 'Расчёт зарплаты'], ['payments', 'История выплат']].map(function (o) { return '<button class="chip' + (x.sets[o[0]] ? ' on' : '') + '" data-act="exp-set" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+    '<div class="chips">' + [['shifts', 'Рабочие смены'], ['upsells', 'Апселлы'], ['bonuses', 'Премии'], ['tips', 'Поощрения'], ['dayNotes', 'Отметки календаря'], ['salary', 'Расчёт зарплаты'], ['payments', 'История выплат']].map(function (o) { return '<button class="chip' + (x.sets[o[0]] ? ' on' : '') + '" data-act="exp-set" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
     '<div class="muted small">Выбранный период: ' + esc(expRangeTxt()) + '</div>' +
     '<div class="inline"><button class="btn pri" data-act="exp-xlsx">' + ic('file') + 'Excel (.xlsx)</button><button class="btn" data-act="exp-pdf">' + ic('file') + 'PDF-отчёт</button><button class="btn" data-act="exp-ics">' + ic('cal') + 'Календарь (.ics)</button></div>' +
     '<div class="hint">В Excel каждая таблица — на своём листе; апселлы выгружаются с номерами бронирований, правилом и суммой вознаграждения. Файл <b>.ics</b> добавляет выбранные смены сразу в Apple Календарь или Google Календарь на телефоне.</div>' +
     '<div class="sep" style="height:1px;background:var(--line)"></div><div><h3>CSV</h3><div class="muted small">Один файл на таблицу, разделитель «;», открывается в Excel и Numbers</div></div>' +
-    '<div class="inline">' + [['shifts', 'Смены'], ['upsells', 'Апселлы'], ['bonuses', 'Премии'], ['tips', 'Чаевые'], ['dayNotes', 'Календарь'], ['salary', 'Расчёт'], ['payments', 'Выплаты']].map(function (o) { return '<button class="btn sm" data-act="exp-csv" data-v="' + o[0] + '">' + ic('download') + o[1] + '.csv</button>'; }).join('') + '</div></div>';
+    '<div class="inline">' + [['shifts', 'Смены'], ['upsells', 'Апселлы'], ['bonuses', 'Премии'], ['tips', 'Поощрения'], ['dayNotes', 'Календарь'], ['salary', 'Расчёт'], ['payments', 'Выплаты']].map(function (o) { return '<button class="btn sm" data-act="exp-csv" data-v="' + o[0] + '">' + ic('download') + o[1] + '.csv</button>'; }).join('') + '</div></div>';
   var bi = S.backup || {};
   out += '<div class="card stack"><div><h3>Резервные копии в Google Диске</h3><div class="muted small">Копия всей таблицы и файл JSON сохраняются в папку «Мой заработок — резервные копии».</div></div>' +
     '<div class="spread"><div class="cell"><span class="t">Ежедневная копия в 03:00</span><span class="d">хранятся последние 30 копий' + (S.settings.lastBackupAt ? ' · последняя: ' + dShort(E.toISO(new Date(S.settings.lastBackupAt))) + ' ' + E.pad(new Date(S.settings.lastBackupAt).getHours()) + ':' + E.pad(new Date(S.settings.lastBackupAt).getMinutes()) : ' · копий ещё не было') + '</span></div>' +
@@ -3459,15 +3494,15 @@ function deleteBonus(id) {
   });
 }
 
-/* ===== Чаевые и наличные ===== */
+/* ===== Поощрения (без налога) ===== */
 function openTip(tp) {
   var isNew = !tp;
   tp = tp || { date: defaultShiftDate(), kind: 'tips', amount: null, comment: '' };
-  var html = mHead(isNew ? 'Новые чаевые / кэш' : 'Изменить запись') + '<form class="modal-b" novalidate><div class="form">' +
+  var html = mHead(isNew ? 'Новое поощрение' : 'Изменить поощрение') + '<form class="modal-b" novalidate><div class="form">' +
     '<div class="field half-w"><label for="tp-date">Дата</label><input class="inp" type="date" id="tp-date" value="' + tp.date + '"></div>' +
     '<div class="field half-w"><label for="tp-amt">Сумма, ' + curSym() + '</label><input class="inp" inputmode="decimal" id="tp-amt" value="' + moneyInput(tp.amount) + '" placeholder="0" autofocus></div>' +
-    '<div class="field full"><span class="lab">Тип</span><div class="seg" id="tp-kind">' + [['tips', 'Чаевые'], ['cash', 'Подработка (кэш)']].map(function (k) { return '<button type="button" data-k="' + k[0] + '"' + ((tp.kind || 'tips') === k[0] ? ' class="on"' : '') + '>' + k[1] + '</button>'; }).join('') + '</div></div>' +
-    '<div class="full note info">' + ic('info') + '<div>Учитываются отдельно от зарплаты на карту, не облагаются налогом и не влияют на лимит апселлов.</div></div>' +
+    '<div class="field full"><span class="lab">Тип</span><div class="seg" id="tp-kind">' + [['tips', 'Поощрение'], ['cash', 'Подработка (кэш)']].map(function (k) { return '<button type="button" data-k="' + k[0] + '"' + ((tp.kind || 'tips') === k[0] ? ' class="on"' : '') + '>' + k[1] + '</button>'; }).join('') + '</div></div>' +
+    '<div class="full note info">' + ic('info') + '<div>Без налога — не облагается НДФЛ, не влияет на лимит апселлов и отображается отдельно от расчёта по сменам.</div></div>' +
     '<div class="field full"><label for="tp-com">Комментарий</label><input class="inp" id="tp-com" maxlength="200" value="' + esc(tp.comment || '') + '" placeholder="необязательно"></div>' +
     '</div><div class="ferr" id="tp-err"></div></form><div class="modal-f"><button class="btn" data-close type="button">Отмена</button><button class="btn pri" id="tp-save" type="button">' + (isNew ? 'Добавить' : 'Сохранить') + '</button></div>';
   openModal(html, { narrow: true, onMount: function (ov) {
@@ -3479,15 +3514,15 @@ function openTip(tp) {
       if (!amt) return (err.textContent = 'Укажите сумму больше нуля');
       var now = Date.now(), id = tp.id || uid();
       putItem('tips', id, { date: d, kind: kind, amount: amt, comment: $('#tp-com', ov).value.trim(), createdAt: tp.createdAt || now, updatedAt: now });
-      logAction((isNew ? 'Добавлены ' : 'Изменены ') + TIP_KIND[kind].toLowerCase() + ' ' + money(amt) + ' от ' + dShort(d));
-      closeModal(ov); toast(isNew ? 'Запись добавлена' : 'Сохранено');
+      logAction((isNew ? 'Добавлено: ' : 'Изменено: ') + (TIP_KIND[kind] || 'Поощрение').toLowerCase() + ' ' + money(amt) + ' от ' + dShort(d));
+      closeModal(ov); toast(isNew ? 'Поощрение добавлено' : 'Сохранено');
     };
   } });
 }
 function deleteTip(id) {
   var tp = (S.tips || []).filter(function (x) { return x.id === id; })[0]; if (!tp) return;
-  ask({ title: 'Удалить запись?', text: esc(TIP_KIND[tp.kind] || 'Чаевые') + ' · ' + money(tp.amount) + ' от ' + dShort(tp.date) + '.', ok: 'Удалить', danger: true }).then(function (k) {
-    if (!k) return; delItem('tips', id); logAction('Удалены ' + (TIP_KIND[tp.kind] || 'чаевые').toLowerCase() + ' (' + money(tp.amount) + ')'); toast('Удалено');
+  ask({ title: 'Удалить поощрение?', text: esc(TIP_KIND[tp.kind] || 'Поощрение') + ' · ' + money(tp.amount) + ' от ' + dShort(tp.date) + '.', ok: 'Удалить', danger: true }).then(function (k) {
+    if (!k) return; delItem('tips', id); logAction('Удалено: ' + (TIP_KIND[tp.kind] || 'поощрение').toLowerCase() + ' (' + money(tp.amount) + ')'); toast('Удалено');
   });
 }
 
@@ -3691,9 +3726,9 @@ function dataset(kind, months) {
   }
   if (kind === 'tips') {
     var tl = (S.tips || []).filter(function (t) { return set[t.date.slice(0, 7)]; }).sort(function (a, b) { return a.date.localeCompare(b.date); });
-    return { name: 'Чаевые и кэш', money: [2], cols: [12, 18, 13, 30],
+    return { name: 'Поощрения', money: [2], cols: [12, 18, 13, 30],
       head: ['Дата', 'Тип', 'Сумма', 'Комментарий'],
-      rows: tl.map(function (t) { return [dShort(t.date), TIP_KIND[t.kind] || 'Чаевые', kop(t.amount), t.comment || '']; }) };
+      rows: tl.map(function (t) { return [dShort(t.date), TIP_KIND[t.kind] || 'Поощрение', kop(t.amount), t.comment || '']; }) };
   }
   if (kind === 'dayNotes') {
     var dl = (S.dayNotes || []).filter(function (d) { return set[d.date.slice(0, 7)]; }).sort(function (a, b) { return a.date.localeCompare(b.date); });

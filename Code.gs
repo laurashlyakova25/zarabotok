@@ -280,7 +280,7 @@ var TYPE_RU = { regular: 'Обычная', holiday: 'Праздничная', pa
 var STATUS_RU = { pending: 'Ожидает подтверждения', confirmed: 'Подтверждён', accrued: 'Начислен', cancelled: 'Отменён' };
 var MODE_RU = { percent: 'Процент от суммы', fixed: 'Фиксированная сумма' };
 var PAY_RU = { none: 'Нет начислений', unpaid: 'Не выплачено', partial: 'Выплачено частично', paid: 'Выплачено', over: 'Переплата' };
-var TIP_KIND_RU = { tips: 'Чаевые', cash: 'Подработка (кэш)' };
+var TIP_KIND_RU = { tips: 'Поощрение', cash: 'Подработка (кэш)' };
 var DAY_KIND_RU = { note: 'Заметка', vacation: 'Отпуск', sick: 'Больничный', off: 'Выходной / отгул' };
 
 function col(key, title, kind, opt) { var c = { key: key, title: title, kind: kind }; if (opt) for (var k in opt) c[k] = opt[k]; return c; }
@@ -341,7 +341,7 @@ var SCHEMA = {
     col('taxRateSnap', 'Зафиксированная ставка, %', 'num'), col('taxRateOverride', 'Ставка для периода, %', 'num'), col('taxManual', 'Фактический налог вручную, ₽', 'money'),
     col('upsConfirmedRaw', 'Апселлы всего (без лимита), ₽', 'money'), col('upsOverLimit', 'Сверх лимита апселлов, ₽', 'money'), col('bonusTotal', 'Премии (чистыми), ₽', 'money'),
     col('upsCapSnap', 'Зафиксированный лимит апселлов, ₽', 'money'), col('updatedAt', 'Пересчитано', 'ts'),
-    col('leavePay', 'Отпуск и больничные, ₽', 'money'), col('tipsTotal', 'Чаевые и кэш, ₽', 'money')] },
+    col('leavePay', 'Отпуск и больничные, ₽', 'money'), col('tipsTotal', 'Поощрения, ₽', 'money')] },
   log: { sheet: 'История изменений', width: 160, cols: [col('at', 'Время', 'ts'), col('text', 'Действие', 'text', { w: 620 })] }
 };
 var SETTINGS_SHEET = 'Настройки';
@@ -641,7 +641,7 @@ function validateItem_(kind, o) {
   if (kind === 'upsells' && (!o.booking || !isoRe.test(o.date))) throw new Error('Нужны номер бронирования и дата апселла');
   if (kind === 'payments' && (!isoRe.test(o.receivedDate) || !(o.amount > 0))) throw new Error('Нужны дата и сумма выплаты');
   if (kind === 'bonuses' && (!o.title || !/^\d{4}-\d{2}$/.test(o.month) || (+o.half !== 1 && +o.half !== 2) || !(o.amount > 0))) throw new Error('Нужны название, период и сумма премии');
-  if (kind === 'tips' && (!isoRe.test(o.date) || !(o.amount > 0))) throw new Error('Нужны дата и сумма чаевых');
+  if (kind === 'tips' && (!isoRe.test(o.date) || !(o.amount > 0))) throw new Error('Нужны дата и сумма поощрения');
   if (kind === 'dayNotes' && (!isoRe.test(o.date) || (o.kind && !DAY_KIND_RU[o.kind]))) throw new Error('Нужна дата отметки календаря');
 }
 function writeSettings_(s) {
